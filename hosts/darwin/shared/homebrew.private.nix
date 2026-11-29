@@ -5,7 +5,7 @@
       "pocket-casts"
       "chatgpt"
       "amp-app"
-      "cloudflare-warp"
+      # "cloudflare-warp"
     ];
   };
 }
