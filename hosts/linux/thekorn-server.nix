@@ -68,6 +68,12 @@
     custom.git.commitMessageModel = "gpt-5.6-luna";
     custom.rex.enable = true;
     services.rex.enable = true;
+    # Rex runs its own Tailscale node; the first start prints a sign-in link
+    # in `rex server status` and the journal.
+    services.rex.tailscale = {
+      enable = true;
+      hostname = "thekorn-server";
+    };
   };
 
   # dbus-broker does not reload reliably during remote activation; failed
