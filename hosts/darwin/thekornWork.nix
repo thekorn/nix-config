@@ -9,6 +9,7 @@
     ./shared/home.work.nix
     ./shared/fonts.nix
     ./shared/preferences.nix
+    ./shared/networking.nix
   ];
   nix.enable = false;
   custom.preferences.dockTerminal = "/Applications/Rex.app";

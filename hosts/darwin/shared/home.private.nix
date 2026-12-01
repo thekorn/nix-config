@@ -12,6 +12,4 @@
     PasswordAuthentication no
     KbdInteractiveAuthentication no
   '';
-
-  services.tailscale.enable = false;
 }

@@ -10,6 +10,7 @@
     ./shared/home.private.nix
     ./shared/fonts.nix
     ./shared/preferences.nix
+    ./shared/networking.nix
     ../../home/shared/devel/ladybird.nix
   ];
 

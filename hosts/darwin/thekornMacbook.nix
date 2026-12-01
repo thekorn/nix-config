@@ -9,6 +9,7 @@
     ./shared/home.private.nix
     ./shared/fonts.nix
     ./shared/preferences.nix
+    ./shared/networking.nix
   ];
 
   custom.preferences.blockAllIncoming = false;
