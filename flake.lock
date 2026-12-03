@@ -249,8 +249,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1796272990,
-        "narHash": "sha256-uRS3HGgzdd0SdKYj1qBK7uKqu2oWpnmI5r9m5dK86WM=",
+        "lastModified": 1796274674,
+        "narHash": "sha256-bG4z2JjjmPUbcHTM1E9O5o0K5W4FETkdofCEC9/xyI0=",
         "type": "tarball",
         "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.0-snapshot.2909.tar.gz"
       },
