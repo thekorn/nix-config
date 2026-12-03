@@ -117,6 +117,17 @@ in {
             tag = {gpgsign = false;};
           };
         }
+        {
+          # pub clones git dependencies into ~/.pub-cache; fetch those via SSH.
+          condition = "gitdir:~/.pub-cache/**";
+          contents = {
+            url = {
+              "git@gitlab.bfops.io:bf-flutter-packages/" = {
+                insteadOf = "https://gitlab.bfops.io/bf-flutter-packages/";
+              };
+            };
+          };
+        }
       ];
     };
   };
