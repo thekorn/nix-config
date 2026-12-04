@@ -153,11 +153,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796329380,
-        "narHash": "sha256-1EucZyuO+EhI1OxoDvDJxL9dv7p+XvJdpcUV91kf5D8=",
+        "lastModified": 1796383335,
+        "narHash": "sha256-BKUyURWq3cfBdaL4L/A/iYy6rEbAyzCabeNND4WYFEQ=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "6a857f7c6d24407ac519eb96cbce9e198db4894b",
+        "rev": "b4395da61243d9e08fbcbca904c1907e5f12142d",
         "type": "github"
       },
       "original": {
@@ -228,11 +228,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796375971,
-        "narHash": "sha256-xJr+sdc8/+8FuXDR+I8bPX2s7yg8e4UlqQQ7CUuQqus=",
+        "lastModified": 1796398983,
+        "narHash": "sha256-+nz/UtMgo5CaPT/XZvcmAL0k1h74u4xc3Wtr+2rSAQs=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "6994039c4e9ae58f6c0b8b5008c110f7d827280a",
+        "rev": "1a232961fede47dff323960a54595637d2727bc6",
         "type": "github"
       },
       "original": {
@@ -249,10 +249,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1796326805,
-        "narHash": "sha256-F2/OBBCWdXLKe5s16eRDlCqkyZP8pWv4rUI7AsLuQ9E=",
+        "lastModified": 1796398923,
+        "narHash": "sha256-AXwjO70VrmPoiWtTG74ysN2hT/WqXYERzUJ9pSk4wK8=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.2949.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.2956.tar.gz"
       },
       "original": {
         "type": "tarball",
