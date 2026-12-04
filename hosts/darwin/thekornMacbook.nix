@@ -31,6 +31,7 @@
 
     programs.agentSkills = {
       enable = true;
+      targets.claude = true;
       skills = inputs.agent-skills.profiles.private;
     };
 

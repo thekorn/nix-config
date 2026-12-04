@@ -28,6 +28,7 @@
 
     programs.agentSkills = {
       enable = true;
+      targets.claude = false;
 
       skills = inputs.agent-skills.profiles.work;
     };

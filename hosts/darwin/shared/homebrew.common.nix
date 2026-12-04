@@ -1,4 +1,11 @@
 {
+  # Activate the agent skill that the terminal-browser cask ships.
+  home-manager.sharedModules = [
+    {
+      programs.agentSkills.externalSkills.terminal-browser = "/opt/homebrew/Caskroom/terminal-browser/*/terminal-browser/skills/default/terminal-browser";
+    }
+  ];
+
   homebrew = {
     enable = true;
     # caskArgs.no_quarantine = true;
@@ -16,7 +23,7 @@
       "docker-desktop"
       "helium-browser"
       "google-chrome"
-      "cursor"
+      "grok-build-app"
       "finetune"
       "codexbar"
       "tinycast"

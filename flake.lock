@@ -2,11 +2,11 @@
   "nodes": {
     "agent-skills": {
       "locked": {
-        "lastModified": 1789053515,
-        "narHash": "sha256-XIbvWFMRHg1uueD06zgGVj6HGv+VkJp6uIZfYvRuCdE=",
+        "lastModified": 1796377751,
+        "narHash": "sha256-IHubKjBV8D7cs6Ht2b3/vKkQ30cscPGXHIByQiiMfIs=",
         "owner": "thekorn",
         "repo": "agent-skills",
-        "rev": "92e22ef4214449e86af2241cfa2abd6cc0b76c92",
+        "rev": "21a484c102d777c78344f9b34b2a6a2d422e1899",
         "type": "github"
       },
       "original": {
@@ -228,11 +228,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796366465,
-        "narHash": "sha256-LKK+pQr/PoCrM8IQZwQgcZzxoqUok8ES8pmJJWpvr30=",
+        "lastModified": 1796375971,
+        "narHash": "sha256-xJr+sdc8/+8FuXDR+I8bPX2s7yg8e4UlqQQ7CUuQqus=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "d6789a3e452f3cf661e53f60e6e888bd563d0b25",
+        "rev": "6994039c4e9ae58f6c0b8b5008c110f7d827280a",
         "type": "github"
       },
       "original": {

@@ -2,7 +2,7 @@
   homebrew = {
     casks = [
       "figma"
-      "cursor"
+      "grok-build-app"
       #"open-pencil/tap/open-pencil"
     ];
   };
