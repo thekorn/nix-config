@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -10,6 +11,8 @@
     ./configurations/thekorn-server/disko.nix
     ./configurations/thekorn-server/hardware-configuration.nix
     ./configurations/thekorn-server/runner-vms.nix
+    ./configurations/thekorn-server/secrets.nix
+    ./configurations/thekorn-server/tailscale.nix
     ./shared/attic.nix
     ./shared/home.private.nix
     ./shared/virtualisation.nix
@@ -71,12 +74,20 @@
     custom.git.commitMessageModel = "gpt-5.6-luna";
     custom.rex.enable = true;
     services.rex.enable = true;
-    # Rex runs its own Tailscale node; the first start prints a sign-in link
-    # in `rex server status` and the journal.
+    # Rex runs its own Tailscale node next to the system node
+    # `thekorn-server`, and enrolls with a one-time auth key.
     services.rex.tailscale = {
       enable = true;
-      hostname = "thekorn-server";
+      hostname = "thekorn-server-rex";
+      authKeyFile = config.services.onepassword-secrets.secretPaths.rexTailscaleAuthKey;
     };
+  };
+
+  services.onepassword-secrets.secrets.rexTailscaleAuthKey = {
+    reference = "op://homelab-server/rex-tailscale-auth-key/credential";
+    owner = users.private;
+    group = "users";
+    mode = "0400";
   };
 
   # dbus-broker does not reload reliably during remote activation; failed
