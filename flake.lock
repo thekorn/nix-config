@@ -131,11 +131,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796309565,
-        "narHash": "sha256-iWVYnOfaPAyAwOsmObU2mZxdvAm70yruQ+hnThl5syw=",
+        "lastModified": 1796442876,
+        "narHash": "sha256-VjVgiw06w0p7noFCoSdJb61D+RtM8mHN+z3WCBzjlGA=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "782454e2b534532bf0dfbd23227cd9c98a7a7f28",
+        "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
         "type": "github"
       },
       "original": {
@@ -153,11 +153,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796383335,
-        "narHash": "sha256-BKUyURWq3cfBdaL4L/A/iYy6rEbAyzCabeNND4WYFEQ=",
+        "lastModified": 1796454973,
+        "narHash": "sha256-P+MnnP7TySmSH16LoVBmaDAA2nj8T1aOldul5Hh1Dpk=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "b4395da61243d9e08fbcbca904c1907e5f12142d",
+        "rev": "2861467285621d122a5af4c5f2bc6c86a25eccd4",
         "type": "github"
       },
       "original": {
@@ -228,11 +228,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796398983,
-        "narHash": "sha256-+nz/UtMgo5CaPT/XZvcmAL0k1h74u4xc3Wtr+2rSAQs=",
+        "lastModified": 1796451717,
+        "narHash": "sha256-dhsPGaFbqvJ/FRrJk28L+bfZx2s6CraDiHTPU2nr+co=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "1a232961fede47dff323960a54595637d2727bc6",
+        "rev": "8c8c451f7d1ba02f73c497700e03c04d569d1d3e",
         "type": "github"
       },
       "original": {
@@ -249,10 +249,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1796398923,
-        "narHash": "sha256-AXwjO70VrmPoiWtTG74ysN2hT/WqXYERzUJ9pSk4wK8=",
+        "lastModified": 1796427000,
+        "narHash": "sha256-U67PCwZoLrB+VI0tMx8FLWVpM1kne939gooQi5a2Ifg=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.2956.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3024.tar.gz"
       },
       "original": {
         "type": "tarball",
