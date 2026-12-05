@@ -106,9 +106,15 @@ in {
     runners;
 
     # Each slot works on the cache disk, not on the /run RAM disk; the runner
-    # module empties the directory as root before every job.
+    # module empties the directory as root before every job. Every level needs
+    # its own rule: tmpfiles won't create a root-owned parent inside the
+    # repo-owned directory (unsafe path transition), and the runner unit fails
+    # to start without its work directory.
     systemd.tmpfiles.rules = lib.concatLists (lib.mapAttrsToList (repo: _:
-      ["d ${cacheDir}/${repo} 0700 ci-${repo} ci-${repo} -"]
+      [
+        "d ${cacheDir}/${repo} 0700 ci-${repo} ci-${repo} -"
+        "d ${cacheDir}/${repo}/work 0700 ci-${repo} ci-${repo} -"
+      ]
       ++ map (slot: "d ${cacheDir}/${repo}/work/${slot} 0700 ci-${repo} ci-${repo} -") (slotsOf repo))
     runners);
 
