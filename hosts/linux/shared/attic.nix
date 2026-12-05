@@ -32,7 +32,8 @@ in {
 
     settings = {
       listen = "127.0.0.1:8080";
-      allowed-hosts = [tailnetHost "10.0.2.2:8080"];
+      # 127.0.0.1:8080 lets local health checks (Glance) reach it directly.
+      allowed-hosts = [tailnetHost "10.0.2.2:8080" "127.0.0.1:8080"];
       api-endpoint = "https://${tailnetHost}/";
 
       compression.type = "zstd";
