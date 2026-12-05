@@ -1,4 +1,8 @@
-{lib, ...}: {
+{
+  config,
+  lib,
+  ...
+}: {
   imports = [
     ../home.private.nix
     ../../../shared/attic-cache.nix
@@ -19,6 +23,23 @@
     };
   };
   nix.settings.experimental-features = ["nix-command" "flakes"];
+
+  # Each rebuild boots a new read-only store disk, but the Nix database on the
+  # persistent root still registers paths from earlier disks. Nix then treats
+  # those vanished paths as valid and never fetches them again, so builds that
+  # share them (such as an older bash) fail with "No such file or directory".
+  # Drop vanished registrations and re-fetch those that present paths reference.
+  systemd.services.nix-store-reconcile = {
+    description = "Reconcile the Nix database with the current store disk";
+    wantedBy = ["multi-user.target"];
+    before = ["nix-daemon.service"];
+    wants = ["network-online.target"];
+    after = ["network-online.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${config.nix.package.out}/bin/nix-store --verify --repair";
+    };
+  };
 
   microvm = {
     hypervisor = "qemu";
