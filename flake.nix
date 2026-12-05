@@ -90,7 +90,7 @@
 
     hostMeta = {
       thekorn-server = {
-        targetHost = "thekorn-server.home";
+        targetHost = "thekorn-server.tail07da8f.ts.net";
         user = users.private;
       };
       thekorn-vm = {

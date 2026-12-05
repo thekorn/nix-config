@@ -98,6 +98,10 @@ in {
       ];
     };
 
+    # The guest isn't on the tailnet; QEMU maps 10.0.2.2 to the host's
+    # loopback, where atticd listens.
+    nix.settings.extra-substituters = lib.mkForce ["http://10.0.2.2:8080/home"];
+
     virtualisation.docker = {
       enable = true;
       daemon.settings.data-root = "${cacheDir}/docker";

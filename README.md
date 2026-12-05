@@ -84,6 +84,7 @@ a read-only service account that sees only that vault. Its token goes to
 | `tailscale-oauth/credential` | System Tailscale node (OAuth client secret with `tag:server`) |
 | `rex-tailscale-auth-key/credential` | rex's own node, `thekorn-server-rex` |
 | `github-runner-pat-<repo>/credential` | Runner registration, one PAT per repository |
+| `atticd/jwt-secret-base64` | Attic's token signing key (`openssl genrsa -traditional 4096 \| base64 -w0`) |
 | `grafana/secret-key` | Grafana's secret key |
 | `healthchecks-thekorn-server/ping-url` | The 5-minute healthchecks.io heartbeat |
 
@@ -130,7 +131,7 @@ Docker access are root in the guest.
 Connect through the server from your workstation:
 
 ```bash
-ssh -J thekorn@thekorn-server.home -p 2221 thekorn@127.0.0.1
+ssh -J thekorn@thekorn-server.tail07da8f.ts.net -p 2221 thekorn@127.0.0.1
 ```
 
 #### Operations and verification
