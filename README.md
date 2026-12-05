@@ -117,6 +117,22 @@ Everything is reachable only on the tailnet (`tail07da8f.ts.net`):
 | `https://grafana.tail07da8f.ts.net` | Grafana, signed in with your Tailscale identity: host dashboards and the CI dashboard |
 | `https://thekorn-server.tail07da8f.ts.net` | Attic binary cache (`home`, `ci`), via `tailscale serve` |
 
+After a reinstall, create the Attic caches on the server and put the `home`
+cache's new public key into `hosts/shared/attic-cache.nix`. Attic accepts only
+the tailnet name, not `127.0.0.1`. Both caches are public: Attic is reachable
+only on the tailnet and from the runner VM, and Nix substitutes through the
+daemon without a token. Pushing still needs one.
+
+```bash
+admin=$(sudo atticd-atticadm make-token --sub thekorn-admin --validity '10y' \
+  --pull '*' --push '*' --create-cache '*' --configure-cache '*' \
+  --configure-cache-retention '*' --destroy-cache '*' --delete '*')
+attic login local https://thekorn-server.tail07da8f.ts.net "$admin"
+attic cache create local:home && attic cache configure local:home --public
+attic cache create local:ci && attic cache configure local:ci --public --retention-period '14 days'
+attic cache info local:home
+```
+
 Caddy with the caddy-tailscale plugin runs one tailnet node per web service
 (`tag:web`), enrolled with the same OAuth client secret as the system node.
 Add a service in `hosts/linux/configurations/thekorn-server/web.nix`; it gets a
