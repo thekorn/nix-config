@@ -12,6 +12,7 @@
     slots = 2;
     android = true;
     docker = true;
+    workflow = "ci.yml";
   };
   whatif = {
     slots = 3;
