@@ -12,6 +12,7 @@
     ./configurations/thekorn-server/ci-metrics.nix
     ./configurations/thekorn-server/hardware-configuration.nix
     ./configurations/thekorn-server/monitoring.nix
+    ./configurations/thekorn-server/nas-metrics.nix
     ./configurations/thekorn-server/runner-vms.nix
     ./configurations/thekorn-server/secrets.nix
     ./configurations/thekorn-server/tailscale.nix
