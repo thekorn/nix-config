@@ -151,6 +151,8 @@ in {
 
   services.grafana = {
     enable = true;
+    # Grafana 13 no longer bundles the Prometheus data source.
+    declarativePlugins = [pkgs.grafanaPlugins.prometheus];
     settings = {
       server = {
         http_addr = "127.0.0.1";
