@@ -22,8 +22,8 @@ in
     })
 
     (lib.mkIf darwinWithoutManagedNix {
-      # Determinate Nix includes this file from /etc/nix/nix.conf. These
-      # machines deliberately set nix.enable = false in nix-darwin.
+      # Determinate Nix includes this file from /etc/nix/nix.conf. Darwin
+      # hosts not yet migrated to Lix set nix.enable = false in nix-darwin.
       environment.etc."nix/nix.custom.conf".text = ''
         extra-substituters = ${cacheUrl}
         extra-trusted-public-keys = ${publicKey}

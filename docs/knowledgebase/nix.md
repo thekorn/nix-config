@@ -68,15 +68,14 @@ systemctl daemon-reload
 systemctl restart nix-daemon
 ```
 
-update on macos:
+update on macos: nix-darwin installs Lix from `nix.package = pkgs.lix`, so updating `nixpkgs` and switching updates it:
 
 ```bash
-sudo nix-env --install --file '<nixpkgs>' --attr nix -I nixpkgs=channel:nixpkgs-unstable
-sudo launchctl remove org.nixos.nix-daemon
-sudo launchctl load /Library/LaunchDaemons/org.nixos.nix-daemon.plist
+nix flake update nixpkgs
+sudo darwin-rebuild switch --flake ~/.config/nix#$(hostname)
 ```
 
-update Determinate nix:
+update Determinate nix (darwin hosts not yet migrated to Lix):
 
 ```bash
 sudo determinate-nixd upgrade

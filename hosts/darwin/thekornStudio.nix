@@ -16,6 +16,7 @@
 
   custom.preferences.blockAllIncoming = false;
   custom.preferences.dockTerminal = "/Applications/Rex.app";
+  # Still on Determinate Nix; remove when migrating this host to Lix.
   nix.enable = false;
 
   home-manager.users.${username} = {pkgs, ...}: {

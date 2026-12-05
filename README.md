@@ -11,10 +11,10 @@ This is the multi-machine configuration for my Darwin (macOS) and Linux systems,
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-- **Nix**: Install Nix with Flakes support.
+- **Nix**: Install [Lix](https://lix.systems), which enables flakes. nix-darwin manages it after the first switch.
 
 ```bash
-curl -fsSL https://install.determinate.systems/nix | sh -s -- install
+curl -sSf -L https://install.lix.systems/lix | sh -s -- install
 ```
 
 ## Setup

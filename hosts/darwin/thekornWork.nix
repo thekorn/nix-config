@@ -11,6 +11,7 @@
     ./shared/preferences.nix
     ./shared/networking.nix
   ];
+  # Still on Determinate Nix; remove when migrating this host to Lix.
   nix.enable = false;
   custom.preferences.dockTerminal = "/Applications/Rex.app";
   ids.gids.nixbld = 30000;
