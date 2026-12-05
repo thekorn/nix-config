@@ -72,6 +72,24 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 - `thekorn-vm` (VM)
 - `thekorn-vm-desktop` (Desktop VM)
 
+### Secrets on thekorn-server
+
+opnix reads the server's secrets from the 1Password vault `homelab-server` with
+a read-only service account that sees only that vault. Its token goes to
+`/etc/opnix-token` (root-only), passed once to nixos-anywhere with
+`--extra-files`. The vault needs these items:
+
+| Item / field | Used by |
+| --- | --- |
+| `tailscale-oauth/credential` | System Tailscale node (OAuth client secret with `tag:server`) |
+| `rex-tailscale-auth-key/credential` | rex's own node, `thekorn-server-rex` |
+| `github-runner-pat-<repo>/credential` | Runner registration, one PAT per repository |
+| `grafana/secret-key` | Grafana's secret key |
+| `healthchecks-thekorn-server/ping-url` | The 5-minute healthchecks.io heartbeat |
+
+Rotate a secret in 1Password, then redeploy or run
+`systemctl restart opnix-secrets` on the server.
+
 ### Runner VM on thekorn-server
 
 The server runs GitHub Actions jobs in a NixOS QEMU/KVM guest managed with
