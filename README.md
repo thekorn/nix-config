@@ -81,7 +81,7 @@ a read-only service account that sees only that vault. Its token goes to
 
 | Item / field | Used by |
 | --- | --- |
-| `tailscale-oauth/credential` | System Tailscale node (OAuth client secret with `tag:server`) |
+| `tailscale-oauth/credential` | System Tailscale node and Caddy's nodes (OAuth client secret allowed to use `tag:server` and `tag:web`) |
 | `rex-tailscale-auth-key/credential` | rex's own node, `thekorn-server-rex` |
 | `github-runner-pat-<repo>/credential` | Runner registration, one PAT per repository |
 | `atticd/jwt-secret-base64` | Attic's token signing key (`openssl genrsa -traditional 4096 \| base64 -w0`) |
@@ -90,6 +90,22 @@ a read-only service account that sees only that vault. Its token goes to
 
 Rotate a secret in 1Password, then redeploy or run
 `systemctl restart opnix-secrets` on the server.
+
+### Web services on thekorn-server
+
+Everything is reachable only on the tailnet (`tail07da8f.ts.net`):
+
+| URL | What |
+| --- | --- |
+| `https://lab.tail07da8f.ts.net` | Glance landing page: services, both hosts, server stats |
+| `https://grafana.tail07da8f.ts.net` | Grafana, signed in with your Tailscale identity |
+| `https://thekorn-server.tail07da8f.ts.net` | Attic binary cache (`home`, `ci`), via `tailscale serve` |
+
+Caddy with the caddy-tailscale plugin runs one tailnet node per web service
+(`tag:web`), enrolled with the same OAuth client secret as the system node.
+Add a service in `hosts/linux/configurations/thekorn-server/web.nix`; it gets a
+Caddy site and a landing page tile. Turn on MagicDNS and HTTPS certificates in
+the tailnet.
 
 ### Runner VM on thekorn-server
 

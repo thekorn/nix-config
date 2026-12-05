@@ -14,6 +14,7 @@
     ./configurations/thekorn-server/runner-vms.nix
     ./configurations/thekorn-server/secrets.nix
     ./configurations/thekorn-server/tailscale.nix
+    ./configurations/thekorn-server/web.nix
     ./shared/attic.nix
     ./shared/home.private.nix
     ./shared/virtualisation.nix
