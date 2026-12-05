@@ -105,8 +105,12 @@ in {
       })
     runners;
 
-    systemd.tmpfiles.rules =
-      lib.mapAttrsToList (repo: _: "d ${cacheDir}/${repo} 0700 ci-${repo} ci-${repo} -") runners;
+    # Each slot works on the cache disk, not on the /run RAM disk; the runner
+    # module empties the directory as root before every job.
+    systemd.tmpfiles.rules = lib.concatLists (lib.mapAttrsToList (repo: _:
+      ["d ${cacheDir}/${repo} 0700 ci-${repo} ci-${repo} -"]
+      ++ map (slot: "d ${cacheDir}/${repo}/work/${slot} 0700 ci-${repo} ci-${repo} -") (slotsOf repo))
+    runners);
 
     services.github-runners = lib.listToAttrs (lib.concatMap (repo: let
       cfg = runners.${repo};
@@ -125,6 +129,7 @@ in {
           group = "ci-${repo}";
           extraLabels = ["nixos" "thekorn-server"];
           extraPackages = [pkgs.iproute2] ++ lib.optional (cfg.docker or false) pkgs.docker;
+          workDir = "${cacheDir}/${repo}/work/${slot}";
           extraEnvironment.GRADLE_USER_HOME = "${cacheDir}/${repo}/gradle";
           serviceOverrides =
             {
