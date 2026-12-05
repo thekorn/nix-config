@@ -26,6 +26,11 @@
       url = "https://thekorn-server.${tailnet}/";
       check = "http://127.0.0.1:8080/";
     };
+    nas = {
+      title = "NAS";
+      url = "https://nas.thekorn.dev/";
+      check = "https://nas.thekorn.dev/";
+    };
   };
   proxied = lib.filterAttrs (_: s: s ? port) services;
   urlOf = name: s: s.url or "https://${name}.${tailnet}/";
