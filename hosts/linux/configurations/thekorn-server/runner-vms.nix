@@ -6,10 +6,6 @@
       enable = true;
       hostName = "thekorn-github-runner";
     };
-    amp = {
-      enable = true;
-      hostName = "thekorn-amp-runner";
-    };
   };
 
   # Keep the VM disk images on the dedicated CI drive (see ./disko.nix).

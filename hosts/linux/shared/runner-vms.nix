@@ -12,7 +12,7 @@
     enable = lib.mkEnableOption "${name} runner VM";
     hostName = lib.mkOption {
       type = lib.types.str;
-      description = "Guest hostname (also the Amp runner ID).";
+      description = "Guest hostname.";
     };
     sshPort = lib.mkOption {
       type = lib.types.port;
@@ -51,15 +51,11 @@ in {
 
   options.custom.runnerVMs = {
     github = runnerOptions "GitHub" 2221;
-    amp = runnerOptions "Amp" 2222;
   };
 
   config.microvm.vms = lib.mkMerge [
     (lib.mkIf cfg.github.enable {
       github-runner = mkVM "github" "02:00:00:00:01:01" ./runner-vms/github.nix;
-    })
-    (lib.mkIf cfg.amp.enable {
-      amp-runner = mkVM "amp" "02:00:00:00:01:02" ./runner-vms/amp.nix;
     })
   ];
 }
