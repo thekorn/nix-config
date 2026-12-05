@@ -123,6 +123,18 @@ Add a service in `hosts/linux/configurations/thekorn-server/web.nix`; it gets a
 Caddy site and a landing page tile. Turn on MagicDNS and HTTPS certificates in
 the tailnet.
 
+The OAuth client needs the `auth_keys` scope with the tags `tag:server` and
+`tag:web`. An OAuth client acts as its tags, so the tags must also own
+themselves in the tailnet policy; with only `autogroup:admin` as owner, key
+creation fails with "requested tags [tag:server] are invalid or not permitted":
+
+```json
+"tagOwners": {
+  "tag:server": ["autogroup:admin", "tag:server"],
+  "tag:web":    ["autogroup:admin", "tag:server"]
+},
+```
+
 Prometheus alerts go through Alertmanager to Pushover. Critical alerts (runner VM
 down, disk over 90 %, a runner inactive for 30 minutes, an NVMe SMART warning)
 use priority 1; the rest use priority 0. Each runner's job hooks write per-slot
