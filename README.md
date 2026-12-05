@@ -52,7 +52,6 @@ To deploy a Linux host remotely from another machine on the network:
 
 ```bash
 nix run .#deploy-thekorn-server
-nix run .#deploy-thekorn-server-2
 nix run .#deploy-thekorn-vm
 nix run .#deploy-thekorn-vm-desktop
 ```
@@ -70,7 +69,6 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 ### Linux
 
 - `thekorn-server` (Main server)
-- `thekorn-server-2` (Second server)
 - `thekorn-vm` (VM)
 - `thekorn-vm-desktop` (Desktop VM)
 
@@ -175,41 +173,6 @@ acceleration. ADB and emulator ports are guest-local and no longer conflict with
 host sessions. Confirm both runners reconnect and Amp repositories survive after
 a controlled guest restart. Neither VM boot nor nested KVM can be tested in an
 Amp orb without `/dev/kvm`.
-
-### Amp runner on thekorn-server-2
-
-Amp is configured in a VM through `hosts/linux/shared/runner-vms.nix`, with
-guest hostname and runner ID `thekorn-amp-runner-2`. Intel VT-x is now enabled
-and `/dev/kvm` is available. Only the Amp VM is enabled on this server:
-
-```nix
-custom.runnerVMs.amp = {
-  enable = true;
-  hostName = "thekorn-amp-runner-2";
-};
-```
-
-The guest defaults to host loopback SSH port 2222, 4 vCPUs, 16 GiB RAM, and a
-64 GiB root disk at `/var/lib/microvms/amp-runner/root.img`. To migrate:
-
-1. Finish active Amp threads and back up needed working data. Deploy with
-   `nix run .#deploy-thekorn-server-2`. Activation removes the host `amp-runner`
-   service and starts the guest; it does not copy credentials or repositories.
-2. Connect with a distinct SSH host-key alias for this guest:
-
-   ```bash
-   ssh -J thekorn@thekorn-server-2.home -p 2222 \
-     -o HostKeyAlias=thekorn-amp-runner-2 thekorn@127.0.0.1
-   ```
-
-3. Follow the Amp provisioning steps above: stop the guest service, sign in as
-   `thekorn`, provision repositories under `/home/thekorn/devel` and tool
-   credentials, then start the service. Select `thekorn-amp-runner-2` in Amp.
-4. Verify the host `amp-runner.service` is absent, `microvm@amp-runner` is active,
-   the guest runner reconnects, and repositories survive a guest restart.
-
-Host files and USB/serial devices are not passed into the guest. Existing host
-repositories remain untouched; migrate required working copies explicitly.
 
 ## Global Flutter toolbox
 
