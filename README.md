@@ -87,6 +87,8 @@ a read-only service account that sees only that vault. Its token goes to
 | `atticd/jwt-secret-base64` | Attic's token signing key (`openssl genrsa -traditional 4096 \| base64 -w0`) |
 | `grafana/secret-key` | Grafana's secret key |
 | `healthchecks-thekorn-server/ping-url` | The 5-minute healthchecks.io heartbeat |
+| `pushover/user-key`, `pushover/app-token` | Alertmanager's Pushover notifications |
+| `grafana-github-token/credential` | Grafana's GitHub data source (fine-grained, read-only: Actions and Metadata on the app repositories) |
 
 Rotate a secret in 1Password, then redeploy or run
 `systemctl restart opnix-secrets` on the server.
@@ -98,7 +100,7 @@ Everything is reachable only on the tailnet (`tail07da8f.ts.net`):
 | URL | What |
 | --- | --- |
 | `https://lab.tail07da8f.ts.net` | Glance landing page: services, both hosts, server stats |
-| `https://grafana.tail07da8f.ts.net` | Grafana, signed in with your Tailscale identity |
+| `https://grafana.tail07da8f.ts.net` | Grafana, signed in with your Tailscale identity: host dashboards and the CI dashboard |
 | `https://thekorn-server.tail07da8f.ts.net` | Attic binary cache (`home`, `ci`), via `tailscale serve` |
 
 Caddy with the caddy-tailscale plugin runs one tailnet node per web service
@@ -106,6 +108,12 @@ Caddy with the caddy-tailscale plugin runs one tailnet node per web service
 Add a service in `hosts/linux/configurations/thekorn-server/web.nix`; it gets a
 Caddy site and a landing page tile. Turn on MagicDNS and HTTPS certificates in
 the tailnet.
+
+Prometheus alerts go through Alertmanager to Pushover. Critical alerts (runner VM
+down, disk over 90 %, a runner inactive for 30 minutes, an NVMe SMART warning)
+use priority 1; the rest use priority 0. Each runner's job hooks write per-slot
+metrics (busy, job count, job time) to `/var/lib/ci-metrics` in the runner VM;
+workflow results come from Grafana's GitHub data source.
 
 ### Runner VM on thekorn-server
 

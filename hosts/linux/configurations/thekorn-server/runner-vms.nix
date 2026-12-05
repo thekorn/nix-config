@@ -3,24 +3,7 @@
   pkgs,
   ...
 }: let
-  # GitHub runners per repository. A runner on a personal account serves only
-  # its own repository, so each repository gets its own slots; their total is
-  # what the VM runs at once.
-  runners = {
-    bunte-app = {
-      slots = 2;
-      android = true;
-    };
-    the-news-portal = {
-      slots = 2;
-      android = true;
-      docker = true;
-    };
-    whatif = {
-      slots = 3;
-      docker = true;
-    };
-  };
+  runners = import ./runners.nix;
 
   # Host directory with the runners' secrets, shared read-only into the guest.
   secretsDir = "/var/lib/runner-secrets";

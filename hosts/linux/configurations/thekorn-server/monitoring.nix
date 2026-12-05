@@ -24,6 +24,40 @@
     }
   ];
 
+  # Alertmanager runs with DynamicUser, so it reads the Pushover keys as
+  # systemd credentials.
+  credential = name: "/run/credentials/alertmanager.service/${name}";
+  pushover = priority: {
+    user_key_file = credential "pushover-user-key";
+    token_file = credential "pushover-app-token";
+    inherit priority;
+  };
+
+  rule = alert: severity: for: expr: summary: {
+    inherit alert expr for;
+    labels.severity = severity;
+    annotations.summary = summary;
+  };
+  diskUsage = ''1 - node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|vfat|9p"} / node_filesystem_size_bytes'';
+  runnerActive = ''node_systemd_unit_state{job="github-runner-vm",name=~"github-runner-.*",state="active"}'';
+  # thekorn-server and thekorn-mini being down is reported by the
+  # healthchecks.io heartbeat, which keeps working when this host is down.
+  hostAlerts = pkgs.writeText "host-alerts.yml" (builtins.toJSON {
+    groups = [
+      {
+        name = "hosts";
+        rules = [
+          (rule "RunnerVmDown" "critical" "5m" ''up{job="github-runner-vm"} == 0'' "The GitHub runner VM is unreachable")
+          (rule "DiskFilling" "warning" "15m" "${diskUsage} > 0.85" "{{ $labels.instance }} {{ $labels.mountpoint }} is over 85 % full")
+          (rule "DiskFull" "critical" "5m" "${diskUsage} > 0.90" "{{ $labels.instance }} {{ $labels.mountpoint }} is over 90 % full")
+          (rule "RunnerOffline" "warning" "10m" "${runnerActive} == 0" "{{ $labels.name }} has been inactive for 10 minutes")
+          (rule "RunnerOfflineLong" "critical" "30m" "${runnerActive} == 0" "{{ $labels.name }} has been inactive for 30 minutes")
+          (rule "NvmeCriticalWarning" "critical" "5m" "smartctl_device_critical_warning > 0" "{{ $labels.device }} reports a SMART critical warning")
+        ];
+      }
+    ];
+  });
+
   scrape = job: targets: {
     job_name = job;
     static_configs = [{inherit targets;}];
@@ -37,6 +71,14 @@ in {
       mode = "0400";
       services = ["grafana"];
     };
+    pushoverUserKey = {
+      reference = "op://homelab-server/pushover/user-key";
+      services = ["alertmanager"];
+    };
+    pushoverAppToken = {
+      reference = "op://homelab-server/pushover/app-token";
+      services = ["alertmanager"];
+    };
     healthchecksPingUrl = {
       reference = "op://homelab-server/healthchecks-thekorn-server/ping-url";
     };
@@ -47,6 +89,12 @@ in {
     listenAddress = "127.0.0.1";
     retentionTime = "365d";
     globalConfig.scrape_interval = "30s";
+    ruleFiles = [hostAlerts];
+    alertmanagers = [
+      {
+        static_configs = [{targets = ["127.0.0.1:${toString config.services.prometheus.alertmanager.port}"];}];
+      }
+    ];
     scrapeConfigs = [
       (scrape "thekorn-server" [
         "127.0.0.1:${toString exporters.node.port}"
@@ -56,6 +104,37 @@ in {
       # Over MagicDNS; shows as down until the mini is on the tailnet.
       (scrape "thekorn-mini" ["thekorn-mini:9100"])
     ];
+
+    alertmanager = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      # A single instance: no cluster gossip port.
+      extraFlags = ["--cluster.listen-address="];
+      configuration = {
+        route = {
+          receiver = "pushover";
+          group_by = ["alertname" "instance"];
+          routes = [
+            {
+              matchers = [''severity="critical"''];
+              receiver = "pushover-critical";
+            }
+          ];
+        };
+        # Alertmanager's default Pushover priority is 2 (emergency, repeats
+        # until acknowledged). Critical alerts use 1, which bypasses quiet hours.
+        receivers = [
+          {
+            name = "pushover";
+            pushover_configs = [(pushover "0")];
+          }
+          {
+            name = "pushover-critical";
+            pushover_configs = [(pushover ''{{ if eq .Status "firing" }}1{{ else }}0{{ end }}'')];
+          }
+        ];
+      };
+    };
 
     exporters = {
       node = {
@@ -86,6 +165,7 @@ in {
         {
           name = "Prometheus";
           type = "prometheus";
+          uid = "prometheus";
           url = "http://127.0.0.1:${toString config.services.prometheus.port}";
           isDefault = true;
         }
@@ -98,6 +178,11 @@ in {
       ];
     };
   };
+
+  systemd.services.alertmanager.serviceConfig.LoadCredential = [
+    "pushover-user-key:${secrets.pushoverUserKey}"
+    "pushover-app-token:${secrets.pushoverAppToken}"
+  ];
 
   # Heartbeat to healthchecks.io: it alerts when the pings stop, which
   # Grafana on this host can't do for itself.
