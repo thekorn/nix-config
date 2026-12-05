@@ -49,11 +49,15 @@ in {
   systemd.services.tailscale-serve-attic = {
     description = "Publish Attic on the tailnet";
     after = ["tailscaled-autoconnect.service" "atticd.service"];
-    requires = ["tailscaled-autoconnect.service"];
+    wants = ["tailscaled-autoconnect.service"];
     wantedBy = ["multi-user.target"];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
+      # Keep trying until the node is logged in, instead of giving up when
+      # tailscaled-autoconnect failed at boot.
+      Restart = "on-failure";
+      RestartSec = 30;
       ExecStart = "${lib.getExe config.services.tailscale.package} serve --bg --https=443 http://127.0.0.1:8080";
     };
   };
