@@ -93,6 +93,20 @@ a read-only service account that sees only that vault. Its token goes to
 Rotate a secret in 1Password, then redeploy or run
 `systemctl restart opnix-secrets` on the server.
 
+The service account token itself lives in the personal vault, at
+`op://Personal/thekorn-server service account/credential`. To reinstall the
+server from scratch (this wipes all three drives; root needs your SSH key):
+
+```bash
+tmp=$(mktemp -d) && install -d -m 755 "$tmp/etc"
+op read "op://Personal/thekorn-server service account/credential" > "$tmp/etc/opnix-token"
+chmod 600 "$tmp/etc/opnix-token"
+nix run github:nix-community/nixos-anywhere -- \
+  --flake github:thekorn/nix-config#thekorn-server \
+  --extra-files "$tmp" --chown /etc/opnix-token 0:0 \
+  --build-on remote --target-host root@thekorn-server.home
+```
+
 ### Web services on thekorn-server
 
 Everything is reachable only on the tailnet (`tail07da8f.ts.net`):
