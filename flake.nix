@@ -129,12 +129,7 @@
       ];
     };
 
-    darwinBaseModule = {
-      config,
-      lib,
-      pkgs,
-      ...
-    }: {
+    darwinBaseModule = {pkgs, ...}: {
       system.stateVersion = 5;
 
       programs.zsh.enable = true;
@@ -148,10 +143,9 @@
 
       nix.settings.experimental-features = ["nix-command" "flakes"];
 
-      # Darwin hosts run Lix, managed by nix-darwin. Hosts still on
-      # Determinate Nix set nix.enable = false, which ignores both settings.
+      # Darwin hosts run Lix, managed by nix-darwin.
       nix.package = pkgs.lix;
-      nix.gc = lib.mkIf config.nix.enable {
+      nix.gc = {
         automatic = true;
         options = "--delete-older-than 30d";
       };

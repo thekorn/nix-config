@@ -75,12 +75,6 @@ nix flake update nixpkgs
 sudo darwin-rebuild switch --flake ~/.config/nix#$(hostname)
 ```
 
-update Determinate nix (darwin hosts not yet migrated to Lix):
-
-```bash
-sudo determinate-nixd upgrade
-```
-
 ## locate a file
 
 1. create the database:
