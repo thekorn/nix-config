@@ -140,6 +140,12 @@ in {
                       url = "https://grafana.${tailnet}/";
                       check-url = "http://thekorn-mini:9100/metrics";
                     }
+                    {
+                      title = "thekorn-kvm";
+                      url = "https://thekorn-kvm.${tailnet}/#/";
+                      # GLKVM serves a self-signed cert for "localhost".
+                      allow-insecure = true;
+                    }
                   ];
                 }
                 {
