@@ -75,52 +75,44 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 ### Runner VM on thekorn-server
 
 The server runs GitHub Actions jobs in a NixOS QEMU/KVM guest managed with
-`microvm.nix`:
+`microvm.nix` (`microvm@github-runner`, SSH on host loopback port 2221). It has
+24 vCPUs and 64 GiB RAM. Its disks live on the CI drive under
+`/srv/ci/microvms/github-runner/`: a 256 GiB root disk (including the guest's
+writable Nix store) and a 1.5 TiB cache disk at `/var/cache/ci` (Docker data and
+per-repository caches such as Gradle). Both are sparse.
 
-| VM / host systemd unit | Runner | SSH port on host loopback |
+Runners are listed per repository in
+`hosts/linux/configurations/thekorn-server/runner-vms.nix`:
+
+| Repository | Slots | Extras |
 | --- | --- | --- |
-| `microvm@github-runner` | GitHub Actions: `thekorn-server-bunte-app` | 2221 |
+| `bunte-app` | 2 | `/dev/kvm` for the Android emulator |
+| `the-news-portal` | 2 | `/dev/kvm`, Docker |
+| `whatif` | 3 | Docker |
 
-The guest has 4 vCPUs, 8 GiB RAM and a persistent 64 GiB root disk at
-`/srv/ci/microvms/github-runner/root.img`, on the dedicated CI drive. Resource
-defaults live in `hosts/linux/shared/runner-vms/base.nix`; changing the
-configured disk size does not resize an existing disk.
+Each slot is an ephemeral runner named `thekorn-server-<repo>-<n>` with the
+labels `self-hosted`, `Linux`, `X64`, `nixos` and `thekorn-server`. A
+repository's runners run as their own user (`ci-<repo>`) and share one memory
+cap (`ci-runners.slice`). A runner on a personal account serves only its own
+repository, so adding a repository means one more entry and one more PAT.
 
-Import `hosts/linux/shared/runner-vms.nix` to enable the runner VM:
-
-```nix
-custom.runnerVMs.github = {
-  enable = true;
-  hostName = "my-github-runner";
-  sshPort = 2221; # Optional.
-};
-```
-
-Configure GitHub registrations through
-`microvm.vms.github-runner.config.services.github-runners`, as shown in
-`hosts/linux/configurations/thekorn-server/runner-vms.nix`. Guest overrides such
-as `microvm.vms.github-runner.config.microvm.mem = lib.mkForce 16384` use the
-standard microVM options. Nested KVM settings remain host-specific.
+Each repository needs a fine-grained PAT with "Administration: read & write" on
+that repository only, stored in 1Password as
+`op://homelab-server/github-runner-pat-<repo>/credential`. opnix writes the PATs
+to `/var/lib/runner-secrets/` on the host, which the guest mounts read-only;
+the runner services hide the file from jobs. A runner is skipped until its PAT
+exists.
 
 The guest uses outbound QEMU user-mode NAT, key-only SSH and the same authorized
-key as the host. There are no host filesystem shares, and the guest has its own
-writable Nix store. The guest user `thekorn` has passwordless sudo **inside the
-guest only**. NAT is not an outbound security policy: jobs can still reach the
-host and LAN.
+key as the host. The secrets directory is its only host share. The guest user
+`thekorn` has passwordless sudo **inside the guest only**. NAT is not an
+outbound security policy: jobs can still reach the host and LAN, and jobs with
+Docker access are root in the guest.
 
 Connect through the server from your workstation:
 
 ```bash
 ssh -J thekorn@thekorn-server.home -p 2221 thekorn@127.0.0.1
-```
-
-Install a fresh registration token for `thekorn/bunte-app` (tokens expire after
-one hour) in the guest; the runner service is skipped until the file exists:
-
-```bash
-ssh -J thekorn@thekorn-server.home -p 2221 thekorn@127.0.0.1 \
-  'sudo install -d -m 0700 /var/lib/github-runner-secrets && sudo sh -c "umask 077; cat > /var/lib/github-runner-secrets/bunte-app.token"' \
-  < /path/to/fresh-registration-token
 ```
 
 #### Operations and verification
@@ -131,7 +123,7 @@ root disk survives rebuilds, restarts and host reboots.
 
 On the host, inspect `systemctl status microvm@github-runner` and
 `journalctl -u microvm@github-runner`. In the guest, inspect
-`systemctl status github-runner-bunte-app`, check that `/dev/kvm` exists, then
+`systemctl status 'github-runner-*'`, check that `/dev/kvm` exists, then
 run a real Android emulator workflow to verify nested acceleration. Verify
 `cat /sys/module/kvm_amd/parameters/nested` reports `1` or `Y` on the host.
 Neither VM boot nor nested KVM can be tested in an Amp orb without `/dev/kvm`.
