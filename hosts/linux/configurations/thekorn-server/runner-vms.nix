@@ -12,6 +12,9 @@
     };
   };
 
+  # Keep the VM disk images on the dedicated CI drive (see ./disko.nix).
+  microvm.stateDir = "/srv/ci/microvms";
+
   # Expose SVM so Android emulators in the GitHub guest can use /dev/kvm.
   boot.extraModprobeConfig = ''
     options kvm_amd nested=1

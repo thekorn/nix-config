@@ -1,10 +1,13 @@
 {
+  inputs,
   lib,
   pkgs,
   users,
   ...
 }: {
   imports = [
+    inputs.disko.nixosModules.disko
+    ./configurations/thekorn-server/disko.nix
     ./configurations/thekorn-server/hardware-configuration.nix
     ./configurations/thekorn-server/runner-vms.nix
     ./shared/attic.nix
