@@ -59,6 +59,11 @@
     wget
   ];
 
+  # Root takes the same key, so a fresh install can be reached for recovery
+  # and nixos-anywhere without a password. thekorn's sudo password is set
+  # once with `passwd` (users are mutable).
+  users.users.root.openssh.authorizedKeys.keys = config.users.users.${users.private}.openssh.authorizedKeys.keys;
+
   services.openssh = {
     enable = true;
     settings = {
