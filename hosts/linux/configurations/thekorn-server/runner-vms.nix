@@ -118,6 +118,9 @@ in {
           url = "https://github.com/thekorn/${repo}";
           tokenFile = "${secretsDir}/${repo}.token";
           ephemeral = true;
+          # An ephemeral runner registers afresh on every start; take over the
+          # registration a VM restart left behind instead of failing on the name.
+          replace = true;
           user = "ci-${repo}";
           group = "ci-${repo}";
           extraLabels = ["nixos" "thekorn-server"];
