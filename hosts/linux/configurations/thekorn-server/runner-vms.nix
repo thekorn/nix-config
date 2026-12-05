@@ -31,7 +31,7 @@ in {
   # that repository only). QEMU reads the shared files as the microvm user.
   services.onepassword-secrets.secrets = lib.mapAttrs' (repo: _:
     lib.nameValuePair (patSecret repo) {
-      reference = "op://homelab-server/github-runner-pat-${repo}/credential";
+      reference = "op://thekorn-server/github-runner-pat-${repo}/credential";
       path = "${secretsDir}/${repo}.token";
       owner = "microvm";
       group = "kvm";

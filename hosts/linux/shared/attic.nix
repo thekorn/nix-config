@@ -14,7 +14,7 @@ in {
   # across reinstalls. Attic keeps each cache's Nix signing key in its database.
   services.onepassword-secrets = {
     secrets.atticJwtSecret = {
-      reference = "op://homelab-server/atticd/jwt-secret-base64";
+      reference = "op://thekorn-server/atticd/jwt-secret-base64";
       services = ["atticd"];
     };
     templates.atticdEnv = {

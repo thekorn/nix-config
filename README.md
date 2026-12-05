@@ -74,7 +74,7 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 
 ### Secrets on thekorn-server
 
-opnix reads the server's secrets from the 1Password vault `homelab-server` with
+opnix reads the server's secrets from the 1Password vault `thekorn-server` with
 a read-only service account that sees only that vault. Its token goes to
 `/etc/opnix-token` (root-only), passed once to nixos-anywhere with
 `--extra-files`. The vault needs these items:
@@ -141,7 +141,7 @@ repository, so adding a repository means one more entry and one more PAT.
 
 Each repository needs a fine-grained PAT with "Administration: read & write" on
 that repository only, stored in 1Password as
-`op://homelab-server/github-runner-pat-<repo>/credential`. opnix writes the PATs
+`op://thekorn-server/github-runner-pat-<repo>/credential`. opnix writes the PATs
 to `/var/lib/runner-secrets/` on the host, which the guest mounts read-only;
 the runner services hide the file from jobs. A runner is skipped until its PAT
 exists.

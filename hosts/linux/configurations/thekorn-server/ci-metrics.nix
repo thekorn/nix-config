@@ -174,7 +174,7 @@ in {
 
   # A read-only fine-grained token (Actions: read on the app repositories).
   services.onepassword-secrets.secrets.grafanaGithubToken = {
-    reference = "op://homelab-server/grafana-github-token/credential";
+    reference = "op://thekorn-server/grafana-github-token/credential";
     owner = "grafana";
     group = "grafana";
     mode = "0400";

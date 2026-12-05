@@ -65,22 +65,22 @@
 in {
   services.onepassword-secrets.secrets = {
     grafanaSecretKey = {
-      reference = "op://homelab-server/grafana/secret-key";
+      reference = "op://thekorn-server/grafana/secret-key";
       owner = "grafana";
       group = "grafana";
       mode = "0400";
       services = ["grafana"];
     };
     pushoverUserKey = {
-      reference = "op://homelab-server/pushover/user-key";
+      reference = "op://thekorn-server/pushover/user-key";
       services = ["alertmanager"];
     };
     pushoverAppToken = {
-      reference = "op://homelab-server/pushover/app-token";
+      reference = "op://thekorn-server/pushover/app-token";
       services = ["alertmanager"];
     };
     healthchecksPingUrl = {
-      reference = "op://homelab-server/healthchecks-thekorn-server/ping-url";
+      reference = "op://thekorn-server/healthchecks-thekorn-server/ping-url";
     };
   };
 

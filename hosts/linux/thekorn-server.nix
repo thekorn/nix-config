@@ -87,7 +87,7 @@
   };
 
   services.onepassword-secrets.secrets.rexTailscaleAuthKey = {
-    reference = "op://homelab-server/rex-tailscale-auth-key/credential";
+    reference = "op://thekorn-server/rex-tailscale-auth-key/credential";
     owner = users.private;
     group = "users";
     mode = "0400";
