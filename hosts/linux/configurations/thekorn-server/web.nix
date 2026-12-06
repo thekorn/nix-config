@@ -269,6 +269,11 @@ in {
                       check-url = "http://127.0.0.1:9100/metrics";
                     }
                     {
+                      title = "thekorn-server-2";
+                      url = "https://grafana.${tailnet}/";
+                      check-url = "http://thekorn-server-2:9100/metrics";
+                    }
+                    {
                       title = "thekorn-mini";
                       url = "https://grafana.${tailnet}/";
                       check-url = "http://thekorn-mini:9100/metrics";
@@ -283,7 +288,8 @@ in {
                 }
                 {
                   type = "group";
-                  widgets = map githubActions (builtins.attrNames (import ./runners.nix));
+                  # Each repository once, whichever runner hosts serve it.
+                  widgets = map githubActions (lib.unique (lib.concatMap builtins.attrNames (builtins.attrValues (import ../../shared/github-runners/runners.nix))));
                 }
               ];
             }

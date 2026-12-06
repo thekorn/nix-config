@@ -52,6 +52,7 @@ To deploy a Linux host remotely from another machine on the network:
 
 ```bash
 nix run .#deploy-thekorn-server
+nix run .#deploy-thekorn-server-2
 nix run .#deploy-thekorn-vm
 nix run .#deploy-thekorn-vm-desktop
 ```
@@ -69,6 +70,7 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 ### Linux
 
 - `thekorn-server` (Main server)
+- `thekorn-server-2` (Runner server with opening hours; not installed yet)
 - `thekorn-vm` (VM)
 - `thekorn-vm-desktop` (Desktop VM)
 
@@ -178,7 +180,7 @@ writable Nix store) and a 1.5 TiB cache disk at `/var/cache/ci` (Docker data and
 per-repository caches such as Gradle). Both are sparse.
 
 Runners are listed per repository in
-`hosts/linux/configurations/thekorn-server/runner-vms.nix`:
+`hosts/linux/shared/github-runners/runners.nix`, per host:
 
 | Repository | Slots | Extras |
 | --- | --- | --- |
@@ -187,7 +189,9 @@ Runners are listed per repository in
 | `whatif` | 3 | Docker |
 
 Each slot is an ephemeral runner named `thekorn-server-<repo>-<n>` with the
-labels `self-hosted`, `Linux`, `X64`, `nixos` and `thekorn-server`. A
+labels `self-hosted`, `Linux`, `X64`, `nixos`, `thekorn-server` and `homelab`.
+`homelab` is on thekorn-server-2's runners too, so a job with
+`runs-on: [self-hosted, homelab]` runs on whichever host has a free slot. A
 repository's runners run as their own user (`ci-<repo>`) and share one memory
 cap (`ci-runners.slice`). A runner on a personal account serves only its own
 repository, so adding a repository means one more entry and one more PAT.
@@ -223,6 +227,120 @@ On the host, inspect `systemctl status microvm@github-runner` and
 run a real Android emulator workflow to verify nested acceleration. Verify
 `cat /sys/module/kvm_amd/parameters/nested` reports `1` or `Y` on the host.
 Neither VM boot nor nested KVM can be tested in an Amp orb without `/dev/kvm`.
+
+### thekorn-server-2
+
+A second runner host with **opening hours**. It runs the same runner VM as
+thekorn-server (`hosts/linux/shared/github-runners`) and only exporters;
+thekorn-server's Prometheus scrapes it over the tailnet, so it shows up on the
+Grafana dashboards (Node Exporter Full, CI, Attic), in the Alertmanager alerts
+and on the Glance landing page. Its runner VM reaches Attic through a proxy on
+the host's `127.0.0.1:8080`.
+
+**Opening hours** (Europe/Berlin), set in `hosts/linux/thekorn-server-2.nix`:
+Monday to Friday 08:00–20:00, Saturday and Sunday 09:00–22:00, with at most
+15 minutes of overtime. The VM keeps running; timers inside it open and close
+the runners:
+
+- At closing time, 15 minutes before the end (19:45 and 21:45), idle runners
+  stop at once. A runner in the middle of a job finishes it and then stays
+  down (`ExecCondition` on a flag in `/run`). Jobs still running 30 minutes
+  after closing (`drainMinutes`), at 20:15 and 22:15, are stopped, which
+  cancels them on GitHub.
+- At opening time, all runners start.
+- When the VM boots, it opens or closes the runners for the current time, so
+  a restart at night stays closed.
+- Closed runners show as offline on GitHub. Jobs that need them wait in
+  GitHub's queue (up to 24 hours) until the next opening; jobs with
+  `runs-on: [self-hosted, homelab]` go to thekorn-server instead.
+- `ci_runners_open` (1/0) is on the CI dashboard, and the runner-offline alerts
+  ignore closed runners.
+
+Check the state in the guest with `systemctl list-timers 'github-runners-*'`,
+`journalctl -u github-runners-close` and `ls /run/github-runners-closed`.
+
+**Hardware**: Intel, 12 threads, 62 GiB RAM. The runner VM gets 10 vCPUs and
+52 GiB (runners capped at 42/46 GiB), the host keeps the rest. The system
+goes on the Samsung 960 EVO 250 GB NVMe (`nvme0n1`); the two SATA SSDs,
+840 EVO 250 GB (`sda`) and 850 PRO 256 GB (`sdb`), form one btrfs filesystem
+on `/srv/ci` for the runner VM (data striped, metadata mirrored, about
+465 GiB; it is all rebuildable, so either drive failing only costs the CI
+caches). The VM's sparse disks are capped at 128 GiB root and 320 GiB cache
+to fit. `disko.nix` names the drives by `/dev/disk/by-id`.
+
+The hardware configuration is a placeholder until the install generates it.
+The slots in `hosts/linux/shared/github-runners/runners.nix` (bunte-app 1,
+the-news-portal 1, whatif 2) are a default.
+
+**Before the install**:
+
+1. In 1Password, make the vault `thekorn-server-2` and a read-only service
+   account that sees only it; store its token as
+   `op://Personal/thekorn-server-2 service account/credential`. The vault
+   needs:
+
+   | Item / field | Used by |
+   | --- | --- |
+   | `tailscale-oauth/credential` | System Tailscale node `thekorn-server-2` (`tag:server`); the same OAuth client secret as thekorn-server works |
+   | `rex-tailscale-auth-key/credential` | rex's node, `thekorn-server-2-rex` (one-off, untagged auth key) |
+   | `github-runner-pat-<repo>/credential` | Runner registration; the same per-repository PATs as thekorn-server work |
+   | `healthchecks-thekorn-server-2/ping-url` | A new healthchecks.io check (5-minute period) with Pushover |
+
+2. Tailscale: delete any leftover `thekorn-server-2` machine (the retired
+   server), or the new node becomes `thekorn-server-3`.
+3. The machine runs a NixOS on the NVMe; nixos-anywhere replaces it. Make
+   sure root accepts your SSH key there (copy thekorn's key from
+   `/etc/ssh/authorized_keys.d/thekorn` to `/root/.ssh/authorized_keys`,
+   `PermitRootLogin prohibit-password`), and note its IP.
+4. If drives change, update `disko.nix` from `ls -l /dev/disk/by-id` (whole
+   disks, not `-partN`; never `sdX` names, they can change between boots).
+   Android emulators need VT-x enabled in the firmware: `grep -c vmx
+   /proc/cpuinfo` must not print 0.
+
+**Install** in three steps from a checkout of this branch (the hardware
+configuration is written into the checkout; commit it afterwards).
+
+First, switch the running system into the NixOS installer in RAM (kexec).
+This ends the running system:
+
+```bash
+nix run github:nix-community/nixos-anywhere -- \
+  --flake .#thekorn-server-2 --phases kexec \
+  --target-host root@<ip>
+```
+
+Then wipe the three drives from the installer (`ssh root@<ip>`; check the
+names with `lsblk` first). This is required: `sda` and `sdb` still carry
+Windows partitions whose 100 MB EFI partition starts where the new CI
+partition starts, and disko skips formatting a partition when it finds an
+old signature there. If `blkdiscard` fails on a SATA SSD, run `wipefs -a` on
+each of its partitions and then on the disk.
+
+```bash
+blkdiscard -f /dev/nvme0n1 && blkdiscard -f /dev/sda && blkdiscard -f /dev/sdb
+```
+
+Finally, partition and install:
+
+```bash
+tmp=$(mktemp -d) && install -d -m 755 "$tmp/etc"
+op read "op://Personal/thekorn-server-2 service account/credential" > "$tmp/etc/opnix-token"
+chmod 600 "$tmp/etc/opnix-token"
+nix run github:nix-community/nixos-anywhere -- \
+  --flake .#thekorn-server-2 --phases disko,install,reboot \
+  --generate-hardware-config nixos-generate-config ./hosts/linux/configurations/thekorn-server-2/hardware-configuration.nix \
+  --extra-files "$tmp" --chown /etc/opnix-token 0:0 \
+  --build-on remote --target-host root@<ip>
+```
+
+**After the install**: set thekorn's password with `passwd`, check
+`systemctl --failed`, `tailscale status`, and in the guest
+(`ssh -J thekorn@thekorn-server-2.tail07da8f.ts.net -p 2221 thekorn@127.0.0.1`)
+the runners and timers. Commit the generated hardware configuration and
+`disko.nix`, deploy thekorn-server (its Prometheus starts scraping
+`thekorn-server-2`), and add `thekorn-server-2` to the `update-server` loop in
+`home/shared/programs/zsh.darwin.nix`. Later deploys:
+`nix run .#deploy-thekorn-server-2`.
 
 ## Global Flutter toolbox
 

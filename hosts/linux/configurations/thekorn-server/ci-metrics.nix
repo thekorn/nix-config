@@ -1,66 +1,16 @@
-# CI metrics. Each runner's job hooks write a node_exporter textfile in the
-# runner VM: whether the slot is busy, and how many jobs it ran for how long.
-# Pass/fail per workflow comes from GitHub through Grafana's GitHub data
-# source, because the job-completed hook doesn't learn the job's result.
+# CI dashboard and alerts. The runner hosts' job hooks
+# (../../shared/github-runners/job-metrics.nix) report whether each slot is
+# busy and how many jobs it ran for how long. Pass/fail per workflow comes from
+# GitHub through Grafana's GitHub data source, because the job-completed hook
+# doesn't learn the job's result.
 {
   config,
   lib,
   pkgs,
   ...
 }: let
-  runners = import ./runners.nix;
-  metricsDir = "/var/lib/ci-metrics";
-  slots = lib.concatLists (lib.mapAttrsToList (repo: cfg:
-    map (i: {
-      inherit repo;
-      name = "${repo}-${toString i}";
-    }) (lib.range 1 cfg.slots))
-  runners);
-
-  # Counters live in the slot's .prom file, so they survive the ephemeral
-  # runner's restart after every job. A hook that fails would fail the job,
-  # so the script doesn't stop on errors.
-  mkHook = slot: phase:
-    pkgs.writeShellScript "ci-job-${phase}-${slot.name}.sh" ''
-      export PATH=${lib.makeBinPath [pkgs.coreutils pkgs.gawk]}
-      file=${metricsDir}/${slot.name}.prom
-      prev() { awk -v m="$1{" 'index($0, m) == 1 { v = $NF } END { print v + 0 }' "$file" 2>/dev/null || echo 0; }
-
-      now=$(date +%s)
-      started=$(prev ci_job_started_timestamp_seconds)
-      last=$(prev ci_job_last_duration_seconds)
-      jobs=$(prev ci_jobs_total)
-      secs=$(prev ci_job_seconds_total)
-      ${
-        if phase == "started"
-        then ''
-          busy=1
-          started=$now
-        ''
-        else ''
-          busy=0
-          if [ "$started" -gt 0 ]; then
-            last=$((now - started))
-            jobs=$((jobs + 1))
-            secs=$((secs + last))
-          fi
-        ''
-      }
-      l='repo="${slot.repo}",runner="${slot.name}"'
-      tmp=$(mktemp "$file.XXXXXX")
-      cat > "$tmp" <<EOF
-      # TYPE ci_jobs_total counter
-      # TYPE ci_job_seconds_total counter
-      ci_runner_busy{$l} $busy
-      ci_job_started_timestamp_seconds{$l} $started
-      ci_job_last_duration_seconds{$l} $last
-      ci_jobs_total{$l} $jobs
-      ci_job_seconds_total{$l} $secs
-      EOF
-      chmod 0644 "$tmp"
-      mv "$tmp" "$file"
-    '';
-
+  runnerHosts = import ./runner-hosts.nix;
+  vmJobs = lib.concatStringsSep "|" (lib.mapAttrsToList (_: h: h.vmJob) runnerHosts);
   prometheus = {
     type = "prometheus";
     uid = "prometheus";
@@ -69,7 +19,7 @@
     type = "grafana-github-datasource";
     uid = "github";
   };
-  timeseries = y: x: title: legend: expr: {
+  timeseries = y: x: title: legendFormat: expr: {
     type = "timeseries";
     inherit title;
     datasource = prometheus;
@@ -81,16 +31,17 @@
     targets = [
       {
         refId = "A";
-        inherit expr;
-        legendFormat = "{{${legend}}}";
+        inherit expr legendFormat;
       }
     ];
   };
   # The GitHub data source needs a workflow to list runs, so each workflow a
-  # repository names in runners.nix gets its own table.
-  workflows = lib.concatLists (lib.mapAttrsToList (repo: cfg:
-    map (workflow: {inherit repo workflow;}) (cfg.workflows or []))
-  runners);
+  # repository names in runners.nix gets its own table, once for all hosts.
+  workflows = lib.unique (lib.concatLists (lib.mapAttrsToList (_: h:
+    lib.concatLists (lib.mapAttrsToList (repo: cfg:
+      map (workflow: {inherit repo workflow;}) (cfg.workflows or []))
+    h.repos))
+  runnerHosts));
   workflowRuns = y: {
     repo,
     workflow,
@@ -125,12 +76,27 @@
       to = "now";
     };
     panels = lib.imap0 (i: p: p // {id = i + 1;}) ([
-        (timeseries 0 0 "Busy runners" "repo" "sum by (repo) (ci_runner_busy)")
-        (timeseries 0 12 "Jobs per hour" "repo" "sum by (repo) (increase(ci_jobs_total[1h]))")
-        (timeseries 8 0 "Average job duration (1 d)" "repo" "sum by (repo) (increase(ci_job_seconds_total[1d])) / sum by (repo) (increase(ci_jobs_total[1d]))")
-        (timeseries 8 12 "Runner services active" "name" ''sum by (name) (node_systemd_unit_state{job="github-runner-vm",name=~"github-runner-.*",state="active"})'')
+        (timeseries 0 0 "Busy runners" "{{repo}}" "sum by (repo) (ci_runner_busy)")
+        (timeseries 0 12 "Jobs per hour" "{{repo}}" "sum by (repo) (increase(ci_jobs_total[1h]))")
+        (timeseries 8 0 "Average job duration (1 d)" "{{repo}}" "sum by (repo) (increase(ci_job_seconds_total[1d])) / sum by (repo) (increase(ci_jobs_total[1d]))")
+        (timeseries 8 12 "Runner services active" "{{job}} {{name}}" ''sum by (job, name) (node_systemd_unit_state{job=~"${vmJobs}",name=~"github-runner-.*",state="active"})'')
+        # Hosts with opening hours (custom.githubRunners.hours): 1 = open.
+        ((timeseries 16 0 "Runner opening hours" "{{job}}" "ci_runners_open")
+          // {
+            gridPos = {
+              x = 0;
+              y = 16;
+              w = 24;
+              h = 5;
+            };
+            fieldConfig.defaults = {
+              min = 0;
+              max = 1;
+              custom.lineInterpolation = "stepAfter";
+            };
+          })
       ]
-      ++ lib.imap0 (i: workflowRuns (16 + i * 10)) workflows);
+      ++ lib.imap0 (i: workflowRuns (21 + i * 10)) workflows);
   };
   dashboards = pkgs.linkFarm "grafana-ci-dashboards" [
     {
@@ -139,46 +105,30 @@
     }
   ];
 
-  # Warn when every slot of a repository has been busy for 30 minutes: the
-  # hooks can't see queued jobs, so this stands in for a long queue.
+  # Warn when every slot of a repository on a host has been busy for 30
+  # minutes: the hooks can't see queued jobs, so this stands in for a long
+  # queue.
   alerts = pkgs.writeText "ci-alerts.yml" (builtins.toJSON {
     groups = [
       {
         name = "ci";
-        rules =
+        rules = lib.concatLists (lib.mapAttrsToList (host: h:
           lib.mapAttrsToList (repo: cfg: {
             alert = "CiSlotsBusy";
-            expr = ''sum(ci_runner_busy{repo="${repo}"}) >= ${toString cfg.slots}'';
+            expr = ''sum(ci_runner_busy{job="${h.vmJob}",repo="${repo}"}) >= ${toString cfg.slots}'';
             for = "30m";
             labels = {
               severity = "warning";
-              inherit repo;
+              inherit host repo;
             };
-            annotations.summary = "All ${toString cfg.slots} ${repo} runners busy for 30 minutes";
+            annotations.summary = "All ${toString cfg.slots} ${repo} runners on ${host} busy for 30 minutes";
           })
-          runners;
+          h.repos)
+        runnerHosts);
       }
     ];
   });
 in {
-  microvm.vms.github-runner.config = {
-    users.groups.ci-metrics = {};
-    systemd.tmpfiles.rules = ["d ${metricsDir} 0775 root ci-metrics -"];
-    services.prometheus.exporters.node.extraFlags = ["--collector.textfile.directory=${metricsDir}"];
-    systemd.services = lib.listToAttrs (map (slot:
-      lib.nameValuePair "github-runner-${slot.name}" {
-        environment = {
-          ACTIONS_RUNNER_HOOK_JOB_STARTED = "${mkHook slot "started"}";
-          ACTIONS_RUNNER_HOOK_JOB_COMPLETED = "${mkHook slot "completed"}";
-        };
-        serviceConfig = {
-          SupplementaryGroups = ["ci-metrics"];
-          ReadWritePaths = [metricsDir];
-        };
-      })
-    slots);
-  };
-
   services.prometheus.ruleFiles = [alerts];
 
   # A read-only fine-grained token (Actions: read on the app repositories).

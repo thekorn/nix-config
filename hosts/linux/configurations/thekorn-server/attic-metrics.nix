@@ -156,6 +156,7 @@
   };
   stat = title: x: y: unit: expr: extra: panel "stat" title 4 4 x y unit [(target expr "")] extra;
   graph = title: x: y: unit: targets: panel "timeseries" title 12 8 x y unit targets {};
+  remoteRunnerHosts = lib.filter (host: host != "thekorn-server") (lib.attrNames (import ./runner-hosts.nix));
   varLib = ''{job="thekorn-server",mountpoint="/var/lib"}'';
 
   dashboard = {
@@ -167,24 +168,32 @@
       from = "now-3h";
       to = "now";
     };
-    panels = lib.imap0 (i: p: p // {id = i + 1;}) [
-      (stat "Attic (loopback)" 0 0 "none" ''attic_up{endpoint="local"}'' upDown)
-      (stat "Attic (tailnet)" 4 0 "none" ''attic_up{endpoint="tailnet"}'' upDown)
-      (stat "atticd.service" 8 0 "none" ''node_systemd_unit_state{job="thekorn-server",name="atticd.service",state="active"}'' upDown)
-      (stat "Chunks on disk" 12 0 "bytes" "attic_chunk_bytes" neutral)
-      (stat "Database" 16 0 "bytes" "attic_database_bytes" neutral)
-      (stat "/var/lib free" 20 0 "bytes" "node_filesystem_avail_bytes${varLib}" neutral)
-      (graph "Store paths per cache" 0 4 "short" [(target "attic_cache_paths" "{{cache}}")])
-      (graph "NAR size per cache (uncompressed)" 12 4 "bytes" [(target "attic_cache_nar_bytes" "{{cache}}")])
-      (graph "Paths uploaded (last 5 min)" 0 12 "short" [(target "attic_cache_paths_uploaded_recent" "{{cache}}")])
-      (graph "Paths downloaded (last 5 min, distinct)" 12 12 "short" [(target "attic_cache_paths_downloaded_recent" "{{cache}}")])
-      (graph "Storage" 0 20 "bytes" [
-        (target "attic_nar_bytes" "NARs (uncompressed, deduplicated)")
-        (target "attic_chunk_bytes" "chunks on disk (zstd)")
-        (target "attic_database_bytes" "database")
-      ])
-      (graph "Probe latency" 12 20 "s" [(target "attic_probe_duration_seconds" "{{endpoint}}")])
-    ];
+    panels =
+      lib.imap0 (i: p: p // {id = i + 1;}) [
+        (stat "Attic (loopback)" 0 0 "none" ''attic_up{endpoint="local"}'' upDown)
+        (stat "Attic (tailnet)" 4 0 "none" ''attic_up{job="thekorn-server",endpoint="tailnet"}'' upDown)
+        (stat "atticd.service" 8 0 "none" ''node_systemd_unit_state{job="thekorn-server",name="atticd.service",state="active"}'' upDown)
+        (stat "Chunks on disk" 12 0 "bytes" "attic_chunk_bytes" neutral)
+        (stat "Database" 16 0 "bytes" "attic_database_bytes" neutral)
+        (stat "/var/lib free" 20 0 "bytes" "node_filesystem_avail_bytes${varLib}" neutral)
+        (graph "Store paths per cache" 0 4 "short" [(target "attic_cache_paths" "{{cache}}")])
+        (graph "NAR size per cache (uncompressed)" 12 4 "bytes" [(target "attic_cache_nar_bytes" "{{cache}}")])
+        (graph "Paths uploaded (last 5 min)" 0 12 "short" [(target "attic_cache_paths_uploaded_recent" "{{cache}}")])
+        (graph "Paths downloaded (last 5 min, distinct)" 12 12 "short" [(target "attic_cache_paths_downloaded_recent" "{{cache}}")])
+        (graph "Storage" 0 20 "bytes" [
+          (target "attic_nar_bytes" "NARs (uncompressed, deduplicated)")
+          (target "attic_chunk_bytes" "chunks on disk (zstd)")
+          (target "attic_database_bytes" "database")
+        ])
+        (graph "Probe latency" 12 20 "s" [(target "attic_probe_duration_seconds" "{{job}}: {{endpoint}}")])
+      ]
+      # The other runner hosts probe Attic over the tailnet and through the proxy
+      # their runner VM uses (../thekorn-server-2/attic-proxy.nix).
+      ++ lib.concatLists (lib.imap0 (i: host: [
+          (panel "stat" "${host}: Attic (tailnet)" 6 4 (i * 12) 28 "none" [(target ''attic_up{job="${host}",endpoint="tailnet"}'' "")] upDown)
+          (panel "stat" "${host}: runner proxy" 6 4 (i * 12 + 6) 28 "none" [(target ''attic_up{job="${host}",endpoint="runner-proxy"}'' "")] upDown)
+        ])
+        remoteRunnerHosts);
   };
 
   rule = alert: severity: for: expr: summary: {
@@ -200,7 +209,10 @@
         name = "attic";
         rules = [
           (rule "AtticDown" "critical" "3m" ''attic_up{endpoint="local"} == 0 or node_systemd_unit_state{job="thekorn-server",name="atticd.service",state="active"} == 0'' "Attic is down on thekorn-server")
-          (rule "AtticTailnetDown" "warning" "5m" ''attic_up{endpoint="tailnet"} == 0 and on() attic_up{endpoint="local"} == 1'' "Attic runs, but https://thekorn-server.tail07da8f.ts.net doesn't answer")
+          (rule "AtticTailnetDown" "warning" "5m" ''attic_up{job="thekorn-server",endpoint="tailnet"} == 0 and on() attic_up{endpoint="local"} == 1'' "Attic runs, but https://thekorn-server.tail07da8f.ts.net doesn't answer")
+          # Probes from the other runner hosts (job = host).
+          (rule "AtticUnreachable" "warning" "5m" ''attic_up{job!="thekorn-server",endpoint="tailnet"} == 0 and on() attic_up{endpoint="local"} == 1'' "Attic runs, but {{ $labels.job }} can't reach it over the tailnet")
+          (rule "AtticRunnerProxyDown" "warning" "5m" ''attic_up{endpoint="runner-proxy"} == 0 and on(job) attic_up{endpoint="tailnet"} == 1'' "{{ $labels.job }} reaches Attic, but its runner VM's proxy on 127.0.0.1:8080 doesn't")
           (rule "AtticMetricsStale" "warning" "10m" "time() - attic_metrics_timestamp_seconds > 300 or attic_database_up == 0" "Attic metrics haven't updated for 5 minutes")
         ];
       }
