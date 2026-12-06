@@ -45,6 +45,7 @@
       header_up X-Webauth-User {http.auth.user.tailscale_login}
       header_up X-Webauth-Email {http.auth.user.tailscale_user}
       header_up X-Webauth-Name {http.auth.user.tailscale_name}
+      header_up X-Webauth-Role Viewer
     ''}
     }
   '';
@@ -96,12 +97,17 @@ in {
       enabled = true;
       header_name = "X-Webauth-User";
       header_property = "username";
-      headers = "Email:X-Webauth-Email Name:X-Webauth-Name";
+      headers = "Email:X-Webauth-Email Name:X-Webauth-Name Role:X-Webauth-Role";
       whitelist = "127.0.0.1, ::1";
       auto_sign_up = true;
     };
-    # Only your own devices can reach the node, so every user is an admin.
-    users.auto_assign_org_role = "Admin";
+    # Grafana is configured only in this repo, so the web UI is read-only:
+    # every user is a Viewer, synced from the Role header on each sign-in.
+    users.auto_assign_org_role = "Viewer";
+    # Alerts go through Alertmanager; this drops Grafana's Alerting section.
+    unified_alerting.enabled = false;
+    # The legacy folder list has no "My team folders" entry.
+    feature_toggles.foldersAppPlatformAPI = false;
   };
 
   services.glance = {
