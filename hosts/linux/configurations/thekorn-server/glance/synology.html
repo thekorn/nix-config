@@ -1,0 +1,71 @@
+{{ $baseUrl := concat (.Options.StringOr "url" "https://nas.thekorn.dev") "/webapi/entry.cgi" }}
+{{ $auth := newRequest $baseUrl
+    | withParameter "api" "SYNO.API.Auth"
+    | withParameter "version" "6"
+    | withParameter "method" "login"
+    | withParameter "account" "${SYNOLOGY_USERNAME}"
+    | withParameter "passwd" "${SYNOLOGY_PASSWORD}"
+    | withParameter "session" "Glance"
+    | withParameter "format" "sid"
+    | getResponse
+}}
+{{ $sid := $auth.JSON.String "data.sid" }}
+
+{{ $storage := newRequest $baseUrl
+    | withParameter "api" "SYNO.Core.System"
+    | withParameter "method" "info"
+    | withParameter "type" "storage"
+    | withParameter "version" "1"
+    | withParameter "_sid" $sid
+    | getResponse
+}}
+{{ $cpu := newRequest $baseUrl
+    | withParameter "api" "SYNO.Core.System.Utilization"
+    | withParameter "method" "get"
+    | withParameter "version" "1"
+    | withParameter "_sid" $sid
+    | getResponse
+}}
+{{/* End the session, so DSM doesn't collect one per refresh. */}}
+{{ $logout := newRequest $baseUrl
+    | withParameter "api" "SYNO.API.Auth"
+    | withParameter "version" "6"
+    | withParameter "method" "logout"
+    | withParameter "session" "Glance"
+    | withParameter "_sid" $sid
+    | getResponse
+}}
+
+{{ if eq $sid "" }}
+  <p class="color-negative">DSM login failed (error {{ $auth.JSON.Int "error.code" }})</p>
+{{ else if and (eq $storage.Response.StatusCode 200) (eq $cpu.Response.StatusCode 200) ($storage.JSON.Bool "success") ($cpu.JSON.Bool "success") }}
+  {{ $volInfo := index ($storage.JSON.Array "data.vol_info") 0 }}
+  {{ $total := $volInfo.Float "total_size" }}
+  {{ $used := $volInfo.Float "used_size" }}
+  {{ $storagePercent := mul (div $used $total) 100 | toInt }}
+
+  {{ $cpuPercent := $cpu.JSON.Int "data.cpu.user_load" }}
+  {{ $ramPercent := $cpu.JSON.Int "data.memory.real_usage" }}
+  {{ $ramTotalKB := $cpu.JSON.Float "data.memory.total_real" }}
+  {{ $ramUsedGB := div (mul (div $ramTotalKB 100.0) ($ramPercent | toFloat)) 1000000 }}
+  {{ $ramTotalGB := div $ramTotalKB 1000000 }}
+
+  <div class="flex justify-between text-center">
+    <div>
+      <div class="size-h3 color-highlight">{{ $cpuPercent }}%</div>
+      <div class="size-h6">CPU</div>
+    </div>
+    <div>
+      <div class="size-h3 color-highlight">{{ $ramPercent }}%</div>
+      <div class="size-h6">RAM</div>
+      <div class="size-h6 margin-top-5">{{ $ramUsedGB | printf "%.1f" }}/{{ $ramTotalGB | printf "%.0f" }} GB</div>
+    </div>
+    <div>
+      <div class="size-h3 color-highlight">{{ $storagePercent }}%</div>
+      <div class="size-h6">STORAGE</div>
+      <div class="size-h6 margin-top-5">{{ div $used 1099511627776 | printf "%.2f" }}/{{ div $total 1099511627776 | printf "%.2f" }} TB</div>
+    </div>
+  </div>
+{{ else }}
+  <p class="color-negative">Failed to fetch system data (errors {{ $storage.JSON.Int "error.code" }}, {{ $cpu.JSON.Int "error.code" }})</p>
+{{ end }}
