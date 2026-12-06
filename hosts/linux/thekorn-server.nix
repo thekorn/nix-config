@@ -8,6 +8,7 @@
 }: {
   imports = [
     inputs.disko.nixosModules.disko
+    ./configurations/thekorn-server/attic-metrics.nix
     ./configurations/thekorn-server/disko.nix
     ./configurations/thekorn-server/ci-metrics.nix
     ./configurations/thekorn-server/hardware-configuration.nix

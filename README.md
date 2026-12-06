@@ -114,7 +114,7 @@ Everything is reachable only on the tailnet (`tail07da8f.ts.net`):
 | URL | What |
 | --- | --- |
 | `https://lab.tail07da8f.ts.net` | Glance landing page: services, both hosts, server stats |
-| `https://grafana.tail07da8f.ts.net` | Grafana, signed in with your Tailscale identity: host dashboards and the CI dashboard |
+| `https://grafana.tail07da8f.ts.net` | Grafana, signed in with your Tailscale identity: host, CI and Attic dashboards |
 | `https://thekorn-server.tail07da8f.ts.net` | Attic binary cache (`home`, `ci`), via `tailscale serve` |
 
 After a reinstall, create the Attic caches on the server and put the `home`
@@ -151,11 +151,18 @@ creation fails with "requested tags [tag:server] are invalid or not permitted":
 },
 ```
 
-Prometheus alerts go through Alertmanager to Pushover. Critical alerts (runner VM
+Prometheus alerts go through Alertmanager to Pushover. Critical alerts (Attic or runner VM
 down, disk over 90 %, a runner inactive for 30 minutes, an NVMe SMART warning)
 use priority 1; the rest use priority 0. Each runner's job hooks write per-slot
 metrics (busy, job count, job time) to `/var/lib/ci-metrics` in the runner VM;
 workflow results come from Grafana's GitHub data source.
+
+Attic has no metrics endpoint. Every minute `attic-metrics.service` probes
+`/home/nix-cache-info` on loopback and on the tailnet name, reads Attic's
+SQLite database (paths, sizes, uploads and downloads per cache) and writes
+`/var/lib/attic-metrics/attic.prom` for node_exporter. Grafana's "Attic"
+dashboard shows them. `AtticDown` (critical) fires when atticd stops answering
+on loopback; `AtticTailnetDown` (warning) when only `tailscale serve` fails.
 
 ### Runner VM on thekorn-server
 
