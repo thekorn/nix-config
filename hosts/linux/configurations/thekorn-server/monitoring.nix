@@ -10,7 +10,7 @@
   secrets = config.services.onepassword-secrets.secretPaths;
   exporters = config.services.prometheus.exporters;
   # Host port forwarded to the runner VM's node_exporter.
-  guestNodePort = 9101;
+  guestNodePort = config.custom.githubRunners.metricsPort;
 
   nodeExporterFull = pkgs.fetchurl {
     name = "node-exporter-full.json";
@@ -78,9 +78,6 @@ in {
     pushoverAppToken = {
       reference = "op://thekorn-server/pushover/app-token";
       services = ["alertmanager"];
-    };
-    healthchecksPingUrl = {
-      reference = "op://thekorn-server/healthchecks-thekorn-server/ping-url";
     };
   };
 
@@ -185,40 +182,4 @@ in {
     "pushover-user-key:${secrets.pushoverUserKey}"
     "pushover-app-token:${secrets.pushoverAppToken}"
   ];
-
-  # Heartbeat to healthchecks.io: it alerts when the pings stop, which
-  # Grafana on this host can't do for itself.
-  systemd.services.healthchecks-ping = {
-    description = "Ping healthchecks.io";
-    after = ["network-online.target" "opnix-secrets.service"];
-    wants = ["network-online.target"];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      ${lib.getExe pkgs.curl} -fsS -m 10 --retry 3 -o /dev/null "$(cat ${secrets.healthchecksPingUrl})"
-    '';
-  };
-  systemd.timers.healthchecks-ping = {
-    wantedBy = ["timers.target"];
-    timerConfig = {
-      OnBootSec = "2min";
-      OnUnitActiveSec = "5min";
-    };
-  };
-
-  microvm.vms.github-runner.config = {
-    services.prometheus.exporters.node = {
-      enable = true;
-      openFirewall = true;
-      enabledCollectors = ["systemd"];
-    };
-    microvm.forwardPorts = [
-      {
-        from = "host";
-        proto = "tcp";
-        host.address = "127.0.0.1";
-        host.port = guestNodePort;
-        guest.port = 9100;
-      }
-    ];
-  };
 }

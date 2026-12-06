@@ -174,7 +174,7 @@ writable Nix store) and a 1.5 TiB cache disk at `/var/cache/ci` (Docker data and
 per-repository caches such as Gradle). Both are sparse.
 
 Runners are listed per repository in
-`hosts/linux/configurations/thekorn-server/runner-vms.nix`:
+`hosts/linux/shared/github-runners/runners.nix`:
 
 | Repository | Slots | Extras |
 | --- | --- | --- |
