@@ -259,10 +259,16 @@ the runners:
 Check the state in the guest with `systemctl list-timers 'github-runners-*'`,
 `journalctl -u github-runners-close` and `ls /run/github-runners-closed`.
 
-**Placeholders**: the machine hasn't arrived, so these are guesses marked
-`PLACEHOLDER`: the drives in
-`hosts/linux/configurations/thekorn-server-2/disko.nix`, the hardware
-configuration next to it, the CPU vendor and VM sizing in
+**Drives**: the system goes on the 250 GB NVMe (`nvme0n1`); the two 250 GB
+SATA SSDs (`sda`, `sdb`) form one btrfs filesystem on `/srv/ci` for the runner
+VM (data striped, metadata mirrored, about 465 GiB; it is all rebuildable, so
+either drive failing only costs the CI caches). The installer USB stick
+(`sdc`) is not touched. The VM's sparse disks are capped at 128 GiB root and
+320 GiB cache to fit.
+
+**Placeholders** (marked `PLACEHOLDER`): the drives' `/dev/disk/by-id` names
+in `hosts/linux/configurations/thekorn-server-2/disko.nix`, the hardware
+configuration next to it, the CPU vendor and VM CPU/RAM in
 `hosts/linux/thekorn-server-2.nix`, and its slots in
 `hosts/linux/shared/github-runners/runners.nix`.
 
@@ -284,11 +290,18 @@ configuration next to it, the CPU vendor and VM sizing in
    server), or the new node becomes `thekorn-server-3`.
 3. Boot the machine from the NixOS minimal ISO (USB), run `passwd` for root
    (or put your key into `/root/.ssh/authorized_keys`), and note its IP.
-4. In the installer, record the drives with `lsblk -o NAME,SIZE,MODEL,SERIAL`
-   and `ls -l /dev/disk/by-id`. Put the `nvme-…` names into `disko.nix`, and
-   set `cpuVendor`, the VM size and the slots.
-5. If the drives were used before, clear them (`blkdiscard -f /dev/nvme…`);
-   disko leaves partitions alone when it finds an old signature.
+4. In the installer, run `ls -l /dev/disk/by-id` and put the names that
+   point at `nvme0n1`, `sda` and `sdb` (whole disks, not `-partN`) into
+   `disko.nix`. Never use `sdX` names: they can change between boots, the
+   USB stick included. Set `cpuVendor`, the VM CPU/RAM and the slots.
+5. Wipe the three drives from the installer:
+   `blkdiscard -f /dev/nvme0n1 /dev/sda /dev/sdb` (check the names with
+   `lsblk` first). This is required: `sda` and `sdb` still carry Windows
+   partitions whose 100 MB EFI partition starts where the new CI partition
+   starts, and disko skips formatting a partition when it finds an old
+   signature there. If `blkdiscard` fails on a SATA SSD, run `wipefs -a` on
+   each of its partitions and then on the disk. The installer must run from
+   the USB stick, not from an OS on the NVMe.
 
 **Install** from a checkout of this branch (the hardware configuration is
 written into the checkout; commit it afterwards):

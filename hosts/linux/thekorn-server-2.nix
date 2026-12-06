@@ -30,9 +30,12 @@
     # memory cap about 10 % below the VM's RAM.
     vcpu = 12;
     mem = 49152;
-    rootSize = 262144;
-    # PLACEHOLDER: about 75 % of the CI drive.
-    cacheSize = 786432;
+    # Both sparse images live on the ~465 GiB CI pool (./configurations/
+    # thekorn-server-2/disko.nix); together they stay below it, so a full
+    # guest disk can't run the pool out of space: 128 GiB root (including the
+    # guest's Nix store) and 320 GiB cache (Docker, Gradle).
+    rootSize = 131072;
+    cacheSize = 327680;
     memoryHigh = "38G";
     memoryMax = "42G";
     # The guest's node_exporter, for thekorn-server's Prometheus. The firewall
