@@ -183,7 +183,9 @@ Runners are listed per repository in
 | `whatif` | 3 | Docker |
 
 Each slot is an ephemeral runner named `thekorn-server-<repo>-<n>` with the
-labels `self-hosted`, `Linux`, `X64`, `nixos` and `thekorn-server`. A
+labels `self-hosted`, `Linux`, `X64`, `nixos`, `thekorn-server` and `homelab`.
+`homelab` is on thekorn-server-2's runners too, so a job with
+`runs-on: [self-hosted, homelab]` runs on whichever host has a free slot. A
 repository's runners run as their own user (`ci-<repo>`) and share one memory
 cap (`ci-runners.slice`). A runner on a personal account serves only its own
 repository, so adding a repository means one more entry and one more PAT.

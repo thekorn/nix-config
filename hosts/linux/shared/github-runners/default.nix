@@ -26,6 +26,7 @@
 in {
   imports = [
     ../runner-vms.nix
+    ./hours.nix
     ./job-metrics.nix
   ];
 
@@ -189,7 +190,8 @@ in {
             replace = true;
             user = "ci-${repo}";
             group = "ci-${repo}";
-            extraLabels = ["nixos" host];
+            # `homelab` is on both runner hosts, so a job can take either.
+            extraLabels = ["nixos" host "homelab"];
             extraPackages = [pkgs.iproute2] ++ lib.optional (repoCfg.docker or false) pkgs.docker;
             workDir = "${cacheDir}/${repo}/work/${slot}";
             extraEnvironment.GRADLE_USER_HOME = "${cacheDir}/${repo}/gradle";
