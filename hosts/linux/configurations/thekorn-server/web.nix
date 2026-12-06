@@ -141,6 +141,11 @@ in {
                       check-url = "http://127.0.0.1:9100/metrics";
                     }
                     {
+                      title = "thekorn-server-2";
+                      url = "https://grafana.${tailnet}/";
+                      check-url = "http://thekorn-server-2:9100/metrics";
+                    }
+                    {
                       title = "thekorn-mini";
                       url = "https://grafana.${tailnet}/";
                       check-url = "http://thekorn-mini:9100/metrics";
