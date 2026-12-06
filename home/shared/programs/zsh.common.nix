@@ -50,6 +50,11 @@
         setopt AUTO_PUSHD
         setopt PUSHD_IGNORE_DUPS
         setopt PUSHD_MINUS
+
+        # HIST_IGNORE_SPACE only skips a leading space; also skip tabs and other whitespace
+        _skip_whitespace_led_history() { [[ $1 != [[:space:]]* ]] }
+        autoload -Uz add-zsh-hook
+        add-zsh-hook zshaddhistory _skip_whitespace_led_history
       '';
 
       sessionVariables = {
