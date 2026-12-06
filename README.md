@@ -52,6 +52,7 @@ To deploy a Linux host remotely from another machine on the network:
 
 ```bash
 nix run .#deploy-thekorn-server
+nix run .#deploy-thekorn-server-2
 nix run .#deploy-thekorn-vm
 nix run .#deploy-thekorn-vm-desktop
 ```
@@ -69,6 +70,7 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 ### Linux
 
 - `thekorn-server` (Main server)
+- `thekorn-server-2` (Runner server with opening hours; not installed yet)
 - `thekorn-vm` (VM)
 - `thekorn-vm-desktop` (Desktop VM)
 
@@ -174,7 +176,7 @@ writable Nix store) and a 1.5 TiB cache disk at `/var/cache/ci` (Docker data and
 per-repository caches such as Gradle). Both are sparse.
 
 Runners are listed per repository in
-`hosts/linux/shared/github-runners/runners.nix`:
+`hosts/linux/shared/github-runners/runners.nix`, per host:
 
 | Repository | Slots | Extras |
 | --- | --- | --- |
@@ -221,6 +223,91 @@ On the host, inspect `systemctl status microvm@github-runner` and
 run a real Android emulator workflow to verify nested acceleration. Verify
 `cat /sys/module/kvm_amd/parameters/nested` reports `1` or `Y` on the host.
 Neither VM boot nor nested KVM can be tested in an Amp orb without `/dev/kvm`.
+
+### thekorn-server-2
+
+A second runner host with **opening hours**. It runs the same runner VM as
+thekorn-server (`hosts/linux/shared/github-runners`) and only exporters;
+thekorn-server's Prometheus scrapes it over the tailnet, so it shows up on the
+Grafana dashboards (Node Exporter Full, CI, Attic), in the Alertmanager alerts
+and on the Glance landing page. Its runner VM reaches Attic through a proxy on
+the host's `127.0.0.1:8080`.
+
+**Opening hours** (Europe/Berlin), set in `hosts/linux/thekorn-server-2.nix`:
+Monday to Friday 08:00–20:00, Saturday and Sunday 09:00–22:00, with at most
+15 minutes of overtime. The VM keeps running; timers inside it open and close
+the runners:
+
+- At closing time, 15 minutes before the end (19:45 and 21:45), idle runners
+  stop at once. A runner in the middle of a job finishes it and then stays
+  down (`ExecCondition` on a flag in `/run`). Jobs still running 30 minutes
+  after closing (`drainMinutes`), at 20:15 and 22:15, are stopped, which
+  cancels them on GitHub.
+- At opening time, all runners start.
+- When the VM boots, it opens or closes the runners for the current time, so
+  a restart at night stays closed.
+- Closed runners show as offline on GitHub. Jobs that need them wait in
+  GitHub's queue (up to 24 hours) until the next opening; jobs with
+  `runs-on: [self-hosted, homelab]` go to thekorn-server instead.
+- `ci_runners_open` (1/0) is on the CI dashboard, and the runner-offline alerts
+  ignore closed runners.
+
+Check the state in the guest with `systemctl list-timers 'github-runners-*'`,
+`journalctl -u github-runners-close` and `ls /run/github-runners-closed`.
+
+**Placeholders**: the machine hasn't arrived, so these are guesses marked
+`PLACEHOLDER`: the drives in
+`hosts/linux/configurations/thekorn-server-2/disko.nix`, the hardware
+configuration next to it, the CPU vendor and VM sizing in
+`hosts/linux/thekorn-server-2.nix`, and its slots in
+`hosts/linux/shared/github-runners/runners.nix`.
+
+**Before the install**:
+
+1. In 1Password, make the vault `thekorn-server-2` and a read-only service
+   account that sees only it; store its token as
+   `op://Personal/thekorn-server-2 service account/credential`. The vault
+   needs:
+
+   | Item / field | Used by |
+   | --- | --- |
+   | `tailscale-oauth/credential` | System Tailscale node `thekorn-server-2` (`tag:server`); the same OAuth client secret as thekorn-server works |
+   | `rex-tailscale-auth-key/credential` | rex's node, `thekorn-server-2-rex` (one-off, untagged auth key) |
+   | `github-runner-pat-<repo>/credential` | Runner registration; the same per-repository PATs as thekorn-server work |
+   | `healthchecks-thekorn-server-2/ping-url` | A new healthchecks.io check (5-minute period) with Pushover |
+
+2. Tailscale: delete any leftover `thekorn-server-2` machine (the retired
+   server), or the new node becomes `thekorn-server-3`.
+3. Boot the machine from the NixOS minimal ISO (USB), run `passwd` for root
+   (or put your key into `/root/.ssh/authorized_keys`), and note its IP.
+4. In the installer, record the drives with `lsblk -o NAME,SIZE,MODEL,SERIAL`
+   and `ls -l /dev/disk/by-id`. Put the `nvme-…` names into `disko.nix`, and
+   set `cpuVendor`, the VM size and the slots.
+5. If the drives were used before, clear them (`blkdiscard -f /dev/nvme…`);
+   disko leaves partitions alone when it finds an old signature.
+
+**Install** from a checkout of this branch (the hardware configuration is
+written into the checkout; commit it afterwards):
+
+```bash
+tmp=$(mktemp -d) && install -d -m 755 "$tmp/etc"
+op read "op://Personal/thekorn-server-2 service account/credential" > "$tmp/etc/opnix-token"
+chmod 600 "$tmp/etc/opnix-token"
+nix run github:nix-community/nixos-anywhere -- \
+  --flake .#thekorn-server-2 \
+  --generate-hardware-config nixos-generate-config ./hosts/linux/configurations/thekorn-server-2/hardware-configuration.nix \
+  --extra-files "$tmp" --chown /etc/opnix-token 0:0 \
+  --build-on remote --target-host root@<installer-ip>
+```
+
+**After the install**: set thekorn's password with `passwd`, check
+`systemctl --failed`, `tailscale status`, and in the guest
+(`ssh -J thekorn@thekorn-server-2.tail07da8f.ts.net -p 2221 thekorn@127.0.0.1`)
+the runners and timers. Commit the generated hardware configuration and
+`disko.nix`, deploy thekorn-server (its Prometheus starts scraping
+`thekorn-server-2`), and add `thekorn-server-2` to the `update-server` loop in
+`home/shared/programs/zsh.darwin.nix`. Later deploys:
+`nix run .#deploy-thekorn-server-2`.
 
 ## Global Flutter toolbox
 
