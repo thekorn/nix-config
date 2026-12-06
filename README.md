@@ -288,33 +288,49 @@ configuration next to it, the CPU vendor and VM CPU/RAM in
 
 2. Tailscale: delete any leftover `thekorn-server-2` machine (the retired
    server), or the new node becomes `thekorn-server-3`.
-3. Boot the machine from the NixOS minimal ISO (USB), run `passwd` for root
-   (or put your key into `/root/.ssh/authorized_keys`), and note its IP.
-4. In the installer, run `ls -l /dev/disk/by-id` and put the names that
-   point at `nvme0n1`, `sda` and `sdb` (whole disks, not `-partN`) into
-   `disko.nix`. Never use `sdX` names: they can change between boots, the
-   USB stick included. Set `cpuVendor`, the VM CPU/RAM and the slots.
-5. Wipe the three drives from the installer:
-   `blkdiscard -f /dev/nvme0n1 /dev/sda /dev/sdb` (check the names with
-   `lsblk` first). This is required: `sda` and `sdb` still carry Windows
-   partitions whose 100 MB EFI partition starts where the new CI partition
-   starts, and disko skips formatting a partition when it finds an old
-   signature there. If `blkdiscard` fails on a SATA SSD, run `wipefs -a` on
-   each of its partitions and then on the disk. The installer must run from
-   the USB stick, not from an OS on the NVMe.
+3. The machine runs a NixOS on the NVMe; nixos-anywhere replaces it. Make
+   sure root accepts your SSH key there (copy thekorn's key from
+   `/etc/ssh/authorized_keys.d/thekorn` to `/root/.ssh/authorized_keys`,
+   `PermitRootLogin prohibit-password`), and note its IP.
+4. On that system, run `ls -l /dev/disk/by-id` and put the names that point
+   at `nvme0n1`, `sda` and `sdb` (whole disks, not `-partN`) into
+   `disko.nix`. Never use `sdX` names: they can change between boots. Set
+   `cpuVendor`, the VM CPU/RAM and the slots from `lscpu` and `free -g`.
 
-**Install** from a checkout of this branch (the hardware configuration is
-written into the checkout; commit it afterwards):
+**Install** in three steps from a checkout of this branch (the hardware
+configuration is written into the checkout; commit it afterwards).
+
+First, switch the running system into the NixOS installer in RAM (kexec).
+This ends the running system:
+
+```bash
+nix run github:nix-community/nixos-anywhere -- \
+  --flake .#thekorn-server-2 --phases kexec \
+  --target-host root@<ip>
+```
+
+Then wipe the three drives from the installer (`ssh root@<ip>`; check the
+names with `lsblk` first). This is required: `sda` and `sdb` still carry
+Windows partitions whose 100 MB EFI partition starts where the new CI
+partition starts, and disko skips formatting a partition when it finds an
+old signature there. If `blkdiscard` fails on a SATA SSD, run `wipefs -a` on
+each of its partitions and then on the disk.
+
+```bash
+blkdiscard -f /dev/nvme0n1 && blkdiscard -f /dev/sda && blkdiscard -f /dev/sdb
+```
+
+Finally, partition and install:
 
 ```bash
 tmp=$(mktemp -d) && install -d -m 755 "$tmp/etc"
 op read "op://Personal/thekorn-server-2 service account/credential" > "$tmp/etc/opnix-token"
 chmod 600 "$tmp/etc/opnix-token"
 nix run github:nix-community/nixos-anywhere -- \
-  --flake .#thekorn-server-2 \
+  --flake .#thekorn-server-2 --phases disko,install,reboot \
   --generate-hardware-config nixos-generate-config ./hosts/linux/configurations/thekorn-server-2/hardware-configuration.nix \
   --extra-files "$tmp" --chown /etc/opnix-token 0:0 \
-  --build-on remote --target-host root@<installer-ip>
+  --build-on remote --target-host root@<ip>
 ```
 
 **After the install**: set thekorn's password with `passwd`, check
