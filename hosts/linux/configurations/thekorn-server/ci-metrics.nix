@@ -86,12 +86,17 @@
       }
     ];
   };
-  # The GitHub data source needs a workflow to list runs, so only repositories
-  # that name one in runners.nix get a panel.
-  workflows = lib.filterAttrs (_: cfg: cfg ? workflow) runners;
-  workflowRuns = y: repo: {
+  # The GitHub data source needs a workflow to list runs, so each workflow a
+  # repository names in runners.nix gets its own table.
+  workflows = lib.concatLists (lib.mapAttrsToList (repo: cfg:
+    map (workflow: {inherit repo workflow;}) (cfg.workflows or []))
+  runners);
+  workflowRuns = y: {
+    repo,
+    workflow,
+  }: {
     type = "table";
-    title = "${repo}: ${workflows.${repo}.workflow} runs";
+    title = "${repo}: ${workflow} runs";
     datasource = github;
     gridPos = {
       x = 0;
@@ -106,7 +111,7 @@
         queryType = "Workflow_Runs";
         owner = "thekorn";
         repository = repo;
-        options.workflow = workflows.${repo}.workflow;
+        options.workflow = workflow;
       }
     ];
   };
@@ -124,7 +129,7 @@
         (timeseries 8 0 "Average job duration (1 d)" "repo" "sum by (repo) (increase(ci_job_seconds_total[1d])) / sum by (repo) (increase(ci_jobs_total[1d]))")
         (timeseries 8 12 "Runner services active" "name" ''sum by (name) (node_systemd_unit_state{job="github-runner-vm",name=~"github-runner-.*",state="active"})'')
       ]
-      ++ lib.imap0 (i: repo: workflowRuns (16 + i * 10) repo) (lib.attrNames workflows));
+      ++ lib.imap0 (i: workflowRuns (16 + i * 10)) workflows);
   };
   dashboards = pkgs.linkFarm "grafana-ci-dashboards" [
     {
