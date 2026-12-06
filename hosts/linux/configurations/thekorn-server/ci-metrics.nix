@@ -118,9 +118,10 @@
   dashboard = {
     title = "CI";
     uid = "ci";
+    tags = ["service"];
     schemaVersion = 39;
     time = {
-      from = "now-7d";
+      from = "now-3h";
       to = "now";
     };
     panels = lib.imap0 (i: p: p // {id = i + 1;}) ([
