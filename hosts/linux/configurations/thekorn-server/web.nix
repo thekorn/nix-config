@@ -38,32 +38,21 @@
   # Glance replaces ${VAR} anywhere in its config with values from glance.env.
   env = name: "\${${name}}";
 
-  # Tailscale nodes whose address, last-seen time and key expiry Glance shows.
-  tailscaleDevices = ["thekorn-server" "thekorn-server-rex" "thekorn-mini"];
+  # Every tailnet node with its address, last-seen time and key expiry.
   tailscaleTemplate = ''
-    {{ $devices := .JSON.Array "devices" }}
     <ul class="list list-gap-14">
-    ${lib.concatMapStrings (host: ''
-        <li>
-          {{ $found := false }}
-          {{ range $devices }}{{ if eq (.String "name") "${host}.${tailnet}" }}
-            {{ $found = true }}
-            <div class="flex justify-between items-center">
-              <span class="size-h4 color-highlight">${host}</span>
-              <span class="size-h5">{{ .String "addresses.0" }}</span>
-            </div>
-            <ul class="list-horizontal-text size-h6">
-              <li>seen {{ if .Bool "connectedToControl" }}now{{ else }}<span {{ .String "lastSeen" | parseRelativeTime "rfc3339" }}></span> ago{{ end }}</li>
-              <li>key {{ $expiry := .String "keyExpiry" }}{{ if or (.Bool "keyExpiryDisabled") (eq $expiry "") (findMatch "^0001" $expiry) }}never expires{{ else }}expires <span {{ parseRelativeTime "rfc3339" $expiry }}></span>{{ end }}</li>
-            </ul>
-          {{ end }}{{ end }}
-          {{ if not $found }}
-            <span class="size-h4 color-subdue">${host}</span>
-            <div class="size-h6 color-subdue">not in the tailnet</div>
-          {{ end }}
-        </li>
-      '')
-      tailscaleDevices}
+    {{ range .JSON.Array "devices" }}
+      <li>
+        <div class="flex justify-between items-center">
+          <span class="size-h4 color-highlight">{{ replaceAll ".${tailnet}" "" (.String "name") }}</span>
+          <span class="size-h5">{{ .String "addresses.0" }}</span>
+        </div>
+        <ul class="list-horizontal-text size-h6">
+          <li>seen {{ if .Bool "connectedToControl" }}now{{ else }}<span {{ .String "lastSeen" | parseRelativeTime "rfc3339" }}></span> ago{{ end }}</li>
+          <li>key {{ $expiry := .String "keyExpiry" }}{{ if or (.Bool "keyExpiryDisabled") (eq $expiry "") (findMatch "^0001" $expiry) }}never expires{{ else }}expires <span {{ parseRelativeTime "rfc3339" $expiry }}></span>{{ end }}</li>
+        </ul>
+      </li>
+    {{ end }}
     </ul>
   '';
 
@@ -198,6 +187,13 @@ in {
       server = {
         host = "127.0.0.1";
         port = glancePort;
+      };
+      # Gruvbox Dark from Glance's docs/themes.md.
+      theme = {
+        background-color = "0 0 16";
+        primary-color = "43 59 81";
+        positive-color = "61 66 44";
+        negative-color = "6 96 59";
       };
       pages = [
         {
