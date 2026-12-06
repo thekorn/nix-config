@@ -209,6 +209,12 @@ in {
                       type = "local";
                       name = "thekorn-server";
                     }
+                    {
+                      # glance-agent (../thekorn-server-2/monitoring.nix).
+                      type = "remote";
+                      name = "thekorn-server-2";
+                      url = "http://thekorn-server-2:27973";
+                    }
                   ];
                 }
                 {
