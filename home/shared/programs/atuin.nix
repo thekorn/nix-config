@@ -13,6 +13,12 @@ in {
       settings = {
         style = "compact";
         enter_accept = true;
+        history_filter = [
+          "op create"
+          "op item create"
+          "op item edit"
+          "op signin"
+        ];
       };
       enableZshIntegration = true;
     };
