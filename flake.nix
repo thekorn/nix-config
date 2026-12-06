@@ -229,6 +229,7 @@
             --build-host "${server.user}@${server.targetHost}" \
             --elevate=sudo \
             --ask-elevate-password \
+            --no-reexec \
             "$@"
         '';
       };
@@ -246,6 +247,7 @@
             --build-host "${vm.user}@${vm.targetHost}" \
             --elevate=sudo \
             --ask-elevate-password \
+            --no-reexec \
             "$@"
         '';
       };
@@ -263,6 +265,7 @@
             --build-host "${vmDesktop.user}@${vmDesktop.targetHost}" \
             --elevate=sudo \
             --ask-elevate-password \
+            --no-reexec \
             "$@"
         '';
       };
