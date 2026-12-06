@@ -1,5 +1,5 @@
-# PLACEHOLDER until the machine arrives: nixos-anywhere overwrites this file
-# with the detected hardware (`--generate-hardware-config nixos-generate-config`,
+# PLACEHOLDER until the install: nixos-anywhere overwrites this file with the
+# detected hardware (`--generate-hardware-config nixos-generate-config`,
 # see the README). Filesystems and swap are declared in ./disko.nix.
 {
   config,

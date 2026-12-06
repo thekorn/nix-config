@@ -259,18 +259,18 @@ the runners:
 Check the state in the guest with `systemctl list-timers 'github-runners-*'`,
 `journalctl -u github-runners-close` and `ls /run/github-runners-closed`.
 
-**Drives**: the system goes on the 250 GB NVMe (`nvme0n1`); the two 250 GB
-SATA SSDs (`sda`, `sdb`) form one btrfs filesystem on `/srv/ci` for the runner
-VM (data striped, metadata mirrored, about 465 GiB; it is all rebuildable, so
-either drive failing only costs the CI caches). The installer USB stick
-(`sdc`) is not touched. The VM's sparse disks are capped at 128 GiB root and
-320 GiB cache to fit.
+**Hardware**: Intel, 12 threads, 62 GiB RAM. The runner VM gets 10 vCPUs and
+52 GiB (runners capped at 42/46 GiB), the host keeps the rest. The system
+goes on the Samsung 960 EVO 250 GB NVMe (`nvme0n1`); the two SATA SSDs,
+840 EVO 250 GB (`sda`) and 850 PRO 256 GB (`sdb`), form one btrfs filesystem
+on `/srv/ci` for the runner VM (data striped, metadata mirrored, about
+465 GiB; it is all rebuildable, so either drive failing only costs the CI
+caches). The VM's sparse disks are capped at 128 GiB root and 320 GiB cache
+to fit. `disko.nix` names the drives by `/dev/disk/by-id`.
 
-**Placeholders** (marked `PLACEHOLDER`): the drives' `/dev/disk/by-id` names
-in `hosts/linux/configurations/thekorn-server-2/disko.nix`, the hardware
-configuration next to it, the CPU vendor and VM CPU/RAM in
-`hosts/linux/thekorn-server-2.nix`, and its slots in
-`hosts/linux/shared/github-runners/runners.nix`.
+The hardware configuration is a placeholder until the install generates it.
+The slots in `hosts/linux/shared/github-runners/runners.nix` (bunte-app 1,
+the-news-portal 1, whatif 2) are a default.
 
 **Before the install**:
 
@@ -292,10 +292,10 @@ configuration next to it, the CPU vendor and VM CPU/RAM in
    sure root accepts your SSH key there (copy thekorn's key from
    `/etc/ssh/authorized_keys.d/thekorn` to `/root/.ssh/authorized_keys`,
    `PermitRootLogin prohibit-password`), and note its IP.
-4. On that system, run `ls -l /dev/disk/by-id` and put the names that point
-   at `nvme0n1`, `sda` and `sdb` (whole disks, not `-partN`) into
-   `disko.nix`. Never use `sdX` names: they can change between boots. Set
-   `cpuVendor`, the VM CPU/RAM and the slots from `lscpu` and `free -g`.
+4. If drives change, update `disko.nix` from `ls -l /dev/disk/by-id` (whole
+   disks, not `-partN`; never `sdX` names, they can change between boots).
+   Android emulators need VT-x enabled in the firmware: `grep -c vmx
+   /proc/cpuinfo` must not print 0.
 
 **Install** in three steps from a checkout of this branch (the hardware
 configuration is written into the checkout; commit it afterwards).

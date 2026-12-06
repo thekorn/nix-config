@@ -3,27 +3,24 @@
 # Prometheus and Grafana live there, not here): btrfs, no mirror, no
 # encryption.
 #
-# - system: the 250 GB NVMe (nvme0n1): ESP, swap, root, /nix, /home, /var/log.
+# - system: the Samsung 960 EVO 250 GB NVMe: ESP, swap, root, /nix, /home,
+#   /var/log.
 #   /var/lib stays on root; it only holds opnix secrets and Tailscale state.
-# - ci: the two 250 GB SATA SSDs (sda 232.9 GiB, sdb 238.5 GiB) as one btrfs
+# - ci: the two SATA SSDs, Samsung 840 EVO 250 GB (232.9 GiB) and 850 PRO
+#   256 GB (238.5 GiB), as one btrfs
 #   filesystem on /srv/ci for the runner microVM's disk images: data striped
 #   (raid0, about 465 GiB, gone if either drive fails; it is all rebuildable),
 #   metadata mirrored, no copy-on-write.
 #
-# The installer USB stick (sdc) is not part of it.
-#
-# PLACEHOLDER: replace the three `device` paths with the drives'
-# /dev/disk/by-id names (`ls -l /dev/disk/by-id` on the machine) before
-# running nixos-anywhere. sdX names can change between boots (the USB stick
-# among them), so don't use them. Until then the install stops because the
-# devices don't exist.
+# The drives are named by /dev/disk/by-id (from the machine, 2026-12-06);
+# sdX names can change between boots.
 let
   btrfsOpts = ["compress=zstd" "noatime"];
 in {
   disko.devices.disk = {
     system = {
       type = "disk";
-      device = "/dev/disk/by-id/PLACEHOLDER-nvme0n1";
+      device = "/dev/disk/by-id/nvme-Samsung_SSD_960_EVO_250GB_S3ESNX0K430357E";
       content = {
         type = "gpt";
         partitions = {
@@ -38,7 +35,7 @@ in {
             };
           };
           swap = {
-            # PLACEHOLDER: 16 GB, as on thekorn-server.
+            # 16 GB for 62 GiB RAM, as on thekorn-server.
             size = "16G";
             content.type = "swap";
           };
@@ -75,7 +72,7 @@ in {
     # needs ci-a's partition to exist: ci-a only gets an empty partition.
     ci-a = {
       type = "disk";
-      device = "/dev/disk/by-id/PLACEHOLDER-sda";
+      device = "/dev/disk/by-id/ata-Samsung_SSD_840_EVO_250GB_S1DBNWAG103124W";
       content = {
         type = "gpt";
         partitions.ci.size = "100%";
@@ -83,7 +80,7 @@ in {
     };
     ci-b = {
       type = "disk";
-      device = "/dev/disk/by-id/PLACEHOLDER-sdb";
+      device = "/dev/disk/by-id/ata-Samsung_SSD_850_PRO_256GB_S39KNX0J574134V";
       content = {
         type = "gpt";
         partitions.ci = {

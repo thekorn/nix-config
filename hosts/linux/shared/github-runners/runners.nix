@@ -26,8 +26,8 @@
     };
   };
 
-  # PLACEHOLDER: the machine hasn't arrived. Fewer slots than thekorn-server,
-  # sized for the placeholder 12-vCPU VM; the `workflows` tables already exist
+  # Fewer slots than thekorn-server, for its 10-vCPU / 52 GiB VM (a default
+  # until thekorn picks repos and slots); the `workflows` tables already exist
   # through thekorn-server's entries.
   thekorn-server-2 = {
     bunte-app = {

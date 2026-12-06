@@ -2,8 +2,9 @@
 # schedule. thekorn-server's Prometheus scrapes it over the tailnet, so it
 # shows up on the Grafana dashboards, in the alerts and on the landing page.
 #
-# The machine hasn't arrived yet. Values marked PLACEHOLDER are guesses to
-# replace once its hardware is known (README: "thekorn-server-2").
+# Hardware: Intel, 12 threads, 62 GiB RAM, a 250 GB NVMe for the system and
+# two 250 GB SATA SSDs for CI (./configurations/thekorn-server-2/disko.nix).
+# Install steps are in the README ("thekorn-server-2").
 {inputs, ...}: {
   imports = [
     inputs.disko.nixosModules.disko
@@ -23,21 +24,22 @@
   system.stateVersion = "26.11";
 
   custom.githubRunners = {
-    # PLACEHOLDER: set to the CPU's vendor (nested KVM for Android emulators).
-    cpuVendor = "amd";
-    # PLACEHOLDER sizing, for a machine with about 16 threads and 64 GiB RAM:
-    # leave the host 2 to 4 threads and 8 to 16 GiB, and keep the runners'
-    # memory cap about 10 % below the VM's RAM.
-    vcpu = 12;
-    mem = 49152;
+    # Intel CPU with 12 threads and 62 GiB RAM. Nested KVM (Android emulators)
+    # uses kvm_intel. The host keeps 2 threads and about 10 GiB; the VM gets
+    # the rest.
+    cpuVendor = "intel";
+    vcpu = 10;
+    mem = 53248;
     # Both sparse images live on the ~465 GiB CI pool (./configurations/
     # thekorn-server-2/disko.nix); together they stay below it, so a full
     # guest disk can't run the pool out of space: 128 GiB root (including the
     # guest's Nix store) and 320 GiB cache (Docker, Gradle).
     rootSize = 131072;
     cacheSize = 327680;
-    memoryHigh = "38G";
-    memoryMax = "42G";
+    # The runners' shared cap leaves the guest room for Docker containers,
+    # which run outside it.
+    memoryHigh = "42G";
+    memoryMax = "46G";
     # The guest's node_exporter, for thekorn-server's Prometheus. The firewall
     # opens it on the tailnet only (./configurations/thekorn-server-2/monitoring.nix).
     metricsAddress = "0.0.0.0";
