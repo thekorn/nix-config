@@ -35,6 +35,45 @@
   proxied = lib.filterAttrs (_: s: s ? port) services;
   urlOf = name: s: s.url or "https://${name}.${tailnet}/";
 
+  # Glance replaces ${VAR} anywhere in its config with values from glance.env.
+  env = name: "\${${name}}";
+
+  # Every tailnet node with its address, last-seen time and key expiry.
+  tailscaleTemplate = ''
+    <ul class="list list-gap-14">
+    {{ range .JSON.Array "devices" }}
+      <li>
+        <div class="flex justify-between items-center">
+          <span class="size-h4 color-highlight">{{ replaceAll ".${tailnet}" "" (.String "name") }}</span>
+          <span class="size-h5">{{ .String "addresses.0" }}</span>
+        </div>
+        <ul class="list-horizontal-text size-h6">
+          <li>seen {{ if .Bool "connectedToControl" }}now{{ else }}<span {{ .String "lastSeen" | parseRelativeTime "rfc3339" }}></span> ago{{ end }}</li>
+          <li>key {{ $expiry := .String "keyExpiry" }}{{ if or (.Bool "keyExpiryDisabled") (eq $expiry "") (findMatch "^0001" $expiry) }}never expires{{ else }}expires <span {{ parseRelativeTime "rfc3339" $expiry }}></span>{{ end }}</li>
+        </ul>
+      </li>
+    {{ end }}
+    </ul>
+  '';
+
+  githubActions = repo: {
+    type = "custom-api";
+    title = repo;
+    title-url = "https://github.com/thekorn/${repo}/actions";
+    url = "https://api.github.com/repos/thekorn/${repo}/actions/runs";
+    cache = "5m";
+    parameters = {
+      branch = "main";
+      exclude_pull_requests = true;
+      per_page = 6;
+    };
+    headers = {
+      Authorization = "Bearer ${env "GITHUB_TOKEN"}";
+      Accept = "application/vnd.github+json";
+    };
+    template = builtins.readFile ./glance/github-actions.html;
+  };
+
   site = node: port: auth: ''
     bind tailscale/${node}
     ${lib.optionalString auth ''
@@ -45,6 +84,7 @@
       header_up X-Webauth-User {http.auth.user.tailscale_login}
       header_up X-Webauth-Email {http.auth.user.tailscale_user}
       header_up X-Webauth-Name {http.auth.user.tailscale_name}
+      header_up X-Webauth-Role Viewer
     ''}
     }
   '';
@@ -96,25 +136,113 @@ in {
       enabled = true;
       header_name = "X-Webauth-User";
       header_property = "username";
-      headers = "Email:X-Webauth-Email Name:X-Webauth-Name";
+      headers = "Email:X-Webauth-Email Name:X-Webauth-Name Role:X-Webauth-Role";
       whitelist = "127.0.0.1, ::1";
       auto_sign_up = true;
     };
-    # Only your own devices can reach the node, so every user is an admin.
-    users.auto_assign_org_role = "Admin";
+    # Grafana is configured only in this repo, so the web UI is read-only:
+    # every user is a Viewer, synced from the Role header on each sign-in.
+    users.auto_assign_org_role = "Viewer";
+    # Alerts go through Alertmanager; this drops Grafana's Alerting section.
+    unified_alerting.enabled = false;
+    # The legacy folder list has no "My team folders" entry.
+    feature_toggles.foldersAppPlatformAPI = false;
+  };
+
+  # API keys for the Glance widgets. systemd reads the file as root before
+  # starting Glance's DynamicUser.
+  services.onepassword-secrets = {
+    secrets = {
+      glanceTailscaleApiKey.reference = "op://thekorn-server/glance-tailscale-api-key/credential";
+      glanceSynologyUsername.reference = "op://thekorn-server/glance-synology/username";
+      glanceSynologyPassword.reference = "op://thekorn-server/glance-synology/password";
+      glanceUnifiHost.reference = "op://thekorn-server/glance-unifi/host";
+      glanceUnifiApiKey.reference = "op://thekorn-server/glance-unifi/credential";
+      glanceHealthchecksApiKey.reference = "op://thekorn-server/glance-healthchecks/credential";
+    };
+    templates.glanceEnv = {
+      path = "glance.env";
+      content = ''
+        GITHUB_TOKEN=${opnix.placeholder.grafanaGithubToken}
+        TAILSCALE_API_KEY=${opnix.placeholder.glanceTailscaleApiKey}
+        SYNOLOGY_USERNAME=${opnix.placeholder.glanceSynologyUsername}
+        SYNOLOGY_PASSWORD=${opnix.placeholder.glanceSynologyPassword}
+        UNIFI_CONSOLE_IP=${opnix.placeholder.glanceUnifiHost}
+        UNIFI_API_KEY=${opnix.placeholder.glanceUnifiApiKey}
+        HEALTHCHECKS_API_KEY=${opnix.placeholder.glanceHealthchecksApiKey}
+      '';
+      mode = "0400";
+      services = ["glance"];
+    };
+  };
+  systemd.services.glance = {
+    after = ["opnix-secrets.service"];
+    wants = ["opnix-secrets.service"];
   };
 
   services.glance = {
     enable = true;
+    environmentFile = opnix.templatePaths.glanceEnv;
     settings = {
       server = {
         host = "127.0.0.1";
         port = glancePort;
       };
+      # Gruvbox Dark from Glance's docs/themes.md.
+      theme = {
+        background-color = "0 0 16";
+        primary-color = "43 59 81";
+        positive-color = "61 66 44";
+        negative-color = "6 96 59";
+      };
       pages = [
         {
           name = "Home lab";
           columns = [
+            {
+              size = "small";
+              widgets = [
+                {
+                  type = "server-stats";
+                  servers = [
+                    {
+                      type = "local";
+                      name = "thekorn-server";
+                    }
+                  ];
+                }
+                {
+                  type = "custom-api";
+                  title = "NAS";
+                  title-url = "https://nas.thekorn.dev/";
+                  cache = "5m";
+                  options.url = "https://nas.thekorn.dev";
+                  template = builtins.readFile ./glance/synology.html;
+                }
+                {
+                  type = "custom-api";
+                  title = "UniFi";
+                  cache = "1m";
+                  # The console serves a self-signed certificate.
+                  allow-insecure = true;
+                  url = "https://${env "UNIFI_CONSOLE_IP"}/proxy/network/api/stat/sites";
+                  headers = {
+                    X-API-KEY = env "UNIFI_API_KEY";
+                    Accept = "application/json";
+                  };
+                  template = builtins.readFile ./glance/unifi.html;
+                }
+                {
+                  type = "custom-api";
+                  title = "Tailscale";
+                  title-url = "https://login.tailscale.com/admin/machines";
+                  cache = "1m";
+                  url = "https://api.tailscale.com/api/v2/tailnet/-/devices";
+                  headers.Authorization = "Bearer ${env "TAILSCALE_API_KEY"}";
+                  template = tailscaleTemplate;
+                }
+              ];
+            }
             {
               size = "full";
               widgets = [
@@ -159,13 +287,31 @@ in {
                   ];
                 }
                 {
-                  type = "server-stats";
-                  servers = [
-                    {
-                      type = "local";
-                      name = "thekorn-server";
-                    }
-                  ];
+                  type = "group";
+                  # Each repository once, whichever runner hosts serve it.
+                  widgets = map githubActions (lib.unique (lib.concatMap builtins.attrNames (builtins.attrValues (import ../../shared/github-runners/runners.nix))));
+                }
+              ];
+            }
+            {
+              size = "small";
+              widgets = [
+                {
+                  type = "custom-api";
+                  title = "Weather";
+                  body-type = "string";
+                  cache = "1h";
+                  options.location = "Munich, Germany";
+                  template = builtins.readFile ./glance/weather.html;
+                }
+                {
+                  type = "custom-api";
+                  title = "Healthchecks";
+                  title-url = "https://healthchecks.io/";
+                  cache = "5m";
+                  url = "https://healthchecks.io/api/v3/checks/";
+                  headers.X-Api-Key = env "HEALTHCHECKS_API_KEY";
+                  template = builtins.readFile ./glance/healthchecks.html;
                 }
               ];
             }

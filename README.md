@@ -90,7 +90,11 @@ a read-only service account that sees only that vault. Its token goes to
 | `grafana/secret-key` | Grafana's secret key |
 | `healthchecks-thekorn-server/ping-url` | The 5-minute healthchecks.io heartbeat |
 | `pushover/user-key`, `pushover/app-token` | Alertmanager's Pushover notifications |
-| `grafana-github-token/credential` | Grafana's GitHub data source (fine-grained, read-only: Actions and Metadata on the app repositories) |
+| `grafana-github-token/credential` | Grafana's GitHub data source and Glance's GitHub Actions widget (fine-grained, read-only: Actions and Metadata on the app repositories) |
+| `glance-tailscale-api-key/credential` | Glance's Tailscale widget (API key; expires after 90 days at most) |
+| `glance-synology/username`, `glance-synology/password` | Glance's NAS widget (a DSM account; no `"` or `\` in the password, Glance pastes it into its YAML) |
+| `glance-unifi/host`, `glance-unifi/credential` | Glance's UniFi widget (console IP and local API key from Control Plane → Integrations) |
+| `glance-healthchecks/credential` | Glance's healthchecks.io widget (read-only API key of the project) |
 
 Rotate a secret in 1Password, then redeploy or run
 `systemctl restart opnix-secrets` on the server.

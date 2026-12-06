@@ -1,0 +1,26 @@
+<ul class="list list-gap-14 collapsible-container" data-collapse-after="3">
+  {{ range .JSON.Array "workflow_runs" }}
+    {{ $status := .String "status" }}
+    {{ $conclusion := .String "conclusion" }}
+    <li>
+      <a class="size-h4 block text-truncate color-primary-if-not-visited" href="{{ .String "html_url" }}" target="_blank" rel="noreferrer">{{ .String "display_title" }}</a>
+      <ul class="list-horizontal-text">
+        <li {{ .String "updated_at" | parseTime "rfc3339" | toRelativeTime }}></li>
+        <li data-popover-type="text" data-popover-text="{{ .String "actor.login" }}">{{ .String "name" }}</li>
+        <li>
+          {{ if ne $status "completed" }}
+            <span class="color-primary" title="{{ $status }}">● running</span>
+          {{ else if eq $conclusion "success" }}
+            <span class="color-positive">● success</span>
+          {{ else if or (eq $conclusion "skipped") (eq $conclusion "cancelled") }}
+            <span class="color-subdue">● {{ $conclusion }}</span>
+          {{ else }}
+            <span class="color-negative">● {{ $conclusion }}</span>
+          {{ end }}
+        </li>
+      </ul>
+    </li>
+  {{ else }}
+    <p class="color-subdue">No runs on main</p>
+  {{ end }}
+</ul>

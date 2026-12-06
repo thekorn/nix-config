@@ -162,9 +162,10 @@
   dashboard = {
     title = "Attic";
     uid = "attic";
+    tags = ["service"];
     schemaVersion = 39;
     time = {
-      from = "now-7d";
+      from = "now-3h";
       to = "now";
     };
     panels =

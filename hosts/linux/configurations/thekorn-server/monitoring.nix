@@ -17,11 +17,18 @@
   remoteRunnerHosts = lib.filterAttrs (host: _: host != "thekorn-server") runnerHosts;
   vmJobs = lib.concatStringsSep "|" (lib.mapAttrsToList (_: h: h.vmJob) runnerHosts);
 
-  nodeExporterFull = pkgs.fetchurl {
-    name = "node-exporter-full.json";
-    url = "https://grafana.com/api/dashboards/1860/revisions/41/download";
-    sha256 = "0fwm95q12pjsc342ckdbvbixv8p7s87riliv314073xj8v220b0k";
-  };
+  # Opens on the last 3 hours, like the other dashboards.
+  nodeExporterFull =
+    pkgs.runCommand "node-exporter-full.json" {
+      nativeBuildInputs = [pkgs.jq];
+      src = pkgs.fetchurl {
+        name = "node-exporter-full-raw.json";
+        url = "https://grafana.com/api/dashboards/1860/revisions/41/download";
+        sha256 = "0fwm95q12pjsc342ckdbvbixv8p7s87riliv314073xj8v220b0k";
+      };
+    } ''
+      jq '.time.from = "now-3h"' $src > $out
+    '';
   dashboards = pkgs.linkFarm "grafana-dashboards" [
     {
       name = "node-exporter-full.json";
