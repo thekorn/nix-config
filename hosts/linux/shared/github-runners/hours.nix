@@ -142,7 +142,10 @@ in {
           wants = ["github-runners-hours.service"];
           # Unlike Condition*=, ExecCondition also runs when systemd restarts
           # an ephemeral runner after its job; a failed check skips the start.
-          serviceConfig.ExecCondition = "${pkgs.coreutils}/bin/test ! -e ${closedFlag}";
+          # "+" runs it outside the runner's sandbox: that sandbox hides a
+          # token file that doesn't exist before the first start, and failing
+          # to set it up (exit 226) would also count as "skip".
+          serviceConfig.ExecCondition = "+${pkgs.coreutils}/bin/test ! -e ${closedFlag}";
         })
         // {
           github-runners-hours = {
