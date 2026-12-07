@@ -77,7 +77,9 @@
       inherit self inputs users;
     };
 
-    hostMeta = {
+    # Each host's module is ./hosts/linux/<name>.nix; deploy-<name> reaches it
+    # as user@targetHost.
+    nixosHostMeta = {
       thekorn-server = {
         targetHost = "thekorn-server.tail07da8f.ts.net";
         user = users.private;
@@ -168,15 +170,15 @@
         specialArgs = specialArgs // {inherit username;};
       };
 
-    mkNixosHost = {
-      system ? "x86_64-linux",
-      hostModule,
-    }:
+    mkNixosHost = hostName: _:
       nixpkgs.lib.nixosSystem {
-        inherit system;
+        system = "x86_64-linux";
         modules = [
+          ./hosts/linux/shared/base.nix
           ./hosts/shared/attic-cache.nix
           {
+            networking.hostName = hostName;
+
             nixpkgs.overlays = [
               llmAgentsOverlay
             ];
@@ -185,7 +187,7 @@
             # running on headless hosts before and after interactive logins.
             users.users.${users.private}.linger = true;
           }
-          hostModule
+          ./hosts/linux/${hostName}.nix
           home-manager.nixosModules.home-manager
           homeManagerModule
         ];
@@ -196,95 +198,39 @@
 
     packages = eachSupportedSystem (system: let
       pkgs = legacyPackages.${system};
-      server = hostMeta.thekorn-server;
-      vm = hostMeta.thekorn-vm;
-      vmDesktop = hostMeta.thekorn-vm-desktop;
       deployNixConf = pkgs.writeTextDir "nix.conf" ''
         extra-experimental-features = nix-command flakes
       '';
-    in {
-      deploy-thekorn-server = pkgs.writeShellApplication {
-        name = "deploy-thekorn-server";
-        runtimeInputs = with pkgs; [nixos-rebuild openssh];
-        text = ''
-          export NIX_CONF_DIR="${deployNixConf}"
-          flake_ref="''${NIX_CONFIG_FLAKE:-${self}}"
+    in
+      nixpkgs.lib.mapAttrs' (name: host:
+        nixpkgs.lib.nameValuePair "deploy-${name}" (pkgs.writeShellApplication {
+          name = "deploy-${name}";
+          runtimeInputs = with pkgs; [nixos-rebuild openssh];
+          text = ''
+            export NIX_CONF_DIR="${deployNixConf}"
+            flake_ref="''${NIX_CONFIG_FLAKE:-${self}}"
 
-          exec nixos-rebuild switch \
-            --flake "$flake_ref#thekorn-server" \
-            --target-host "${server.user}@${server.targetHost}" \
-            --build-host "${server.user}@${server.targetHost}" \
-            --elevate=sudo \
-            --ask-elevate-password \
-            --no-reexec \
-            "$@"
-        '';
-      };
+            exec nixos-rebuild switch \
+              --flake "$flake_ref#${name}" \
+              --target-host "${host.user}@${host.targetHost}" \
+              --build-host "${host.user}@${host.targetHost}" \
+              --elevate=sudo \
+              --ask-elevate-password \
+              --no-reexec \
+              "$@"
+          '';
+        }))
+      nixosHostMeta);
 
-      deploy-thekorn-vm = pkgs.writeShellApplication {
-        name = "deploy-thekorn-vm";
-        runtimeInputs = with pkgs; [nixos-rebuild openssh];
-        text = ''
-          export NIX_CONF_DIR="${deployNixConf}"
-          flake_ref="''${NIX_CONFIG_FLAKE:-${self}}"
-
-          exec nixos-rebuild switch \
-            --flake "$flake_ref#thekorn-vm" \
-            --target-host "${vm.user}@${vm.targetHost}" \
-            --build-host "${vm.user}@${vm.targetHost}" \
-            --elevate=sudo \
-            --ask-elevate-password \
-            --no-reexec \
-            "$@"
-        '';
-      };
-
-      deploy-thekorn-vm-desktop = pkgs.writeShellApplication {
-        name = "deploy-thekorn-vm-desktop";
-        runtimeInputs = with pkgs; [nixos-rebuild openssh];
-        text = ''
-          export NIX_CONF_DIR="${deployNixConf}"
-          flake_ref="''${NIX_CONFIG_FLAKE:-${self}}"
-
-          exec nixos-rebuild switch \
-            --flake "$flake_ref#thekorn-vm-desktop" \
-            --target-host "${vmDesktop.user}@${vmDesktop.targetHost}" \
-            --build-host "${vmDesktop.user}@${vmDesktop.targetHost}" \
-            --elevate=sudo \
-            --ask-elevate-password \
-            --no-reexec \
-            "$@"
-        '';
-      };
-    });
-
-    apps = eachSupportedSystem (system: {
-      deploy-thekorn-server = {
+    apps = eachSupportedSystem (system:
+      nixpkgs.lib.mapAttrs (name: pkg: {
         type = "app";
-        program = "${self.packages.${system}.deploy-thekorn-server}/bin/deploy-thekorn-server";
-      };
-      deploy-thekorn-vm = {
-        type = "app";
-        program = "${self.packages.${system}.deploy-thekorn-vm}/bin/deploy-thekorn-vm";
-      };
-      deploy-thekorn-vm-desktop = {
-        type = "app";
-        program = "${self.packages.${system}.deploy-thekorn-vm-desktop}/bin/deploy-thekorn-vm-desktop";
-      };
-    });
+        program = nixpkgs.lib.getExe pkg;
+      })
+      self.packages.${system});
 
     darwinConfigurations = nixpkgs.lib.mapAttrs mkDarwinHost darwinHostMeta;
 
-    nixosConfigurations.thekorn-server = mkNixosHost {
-      hostModule = ./hosts/linux/thekorn-server.nix;
-    };
-
-    nixosConfigurations.thekorn-vm = mkNixosHost {
-      hostModule = ./hosts/linux/thekorn-vm.nix;
-    };
-
-    nixosConfigurations.thekorn-vm-desktop = mkNixosHost {
-      hostModule = ./hosts/linux/thekorn-vm-desktop.nix;
-    };
+    nixosConfigurations = nixpkgs.lib.mapAttrs mkNixosHost nixosHostMeta;
   };
 }
