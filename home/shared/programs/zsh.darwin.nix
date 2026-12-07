@@ -71,11 +71,13 @@ in {
           {
             git pull
             nix flake update --commit-lock-file
+            # Push the new lock only after every host evaluates and this one switched.
+            nix flake check --no-build
+            nixswitch
             git pu
           } always {
             cd "$oldpwd"
           }
-          nixswitch
           updateBrew
         '';
         updateBrew = ''

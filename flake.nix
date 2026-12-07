@@ -229,6 +229,15 @@
       })
       self.packages.${system});
 
+    # Every host's system, under the platform that builds it. On a Mac,
+    # `nix flake check` builds the three Darwin hosts and evaluates the NixOS
+    # hosts; `--no-build` only evaluates all six.
+    checks = eachSupportedSystem (system:
+      nixpkgs.lib.filterAttrs (_: drv: drv.system == system) (
+        nixpkgs.lib.mapAttrs (_: c: c.system) self.darwinConfigurations
+        // nixpkgs.lib.mapAttrs (_: c: c.config.system.build.toplevel) self.nixosConfigurations
+      ));
+
     darwinConfigurations = nixpkgs.lib.mapAttrs mkDarwinHost darwinHostMeta;
 
     nixosConfigurations = nixpkgs.lib.mapAttrs mkNixosHost nixosHostMeta;

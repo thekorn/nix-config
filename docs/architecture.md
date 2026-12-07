@@ -83,5 +83,6 @@ macOS configurations use Homebrew for packages that don't work well with Nix:
 - Uses `nixpkgs-unstable` channel for latest packages
 - Allows unfree packages globally (`allowUnfree = true`)
 - Formatter is `alejandra` for consistent Nix code style
+- `checks` holds every host's system; `nix flake check --no-build` evaluates all six hosts, and the `update` shell function runs it before pushing a lock update
 - Primary user is "thekorn" except on work machine ("d438477")
 - Git configurations change based on repository location (work vs personal repos)
