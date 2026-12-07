@@ -65,6 +65,7 @@ This connects to the matching `thekorn@<hostname>`, builds on the target, and ac
 
 - `thekorn-macbook` (Personal MacBook)
 - `thekorn-studio` (Personal Mac Studio)
+- `thekorn-mini` (Mac mini, iOS build host of the homelab)
 - `M-G19X71XW4W` (Work Laptop, user: `d438477`)
 
 ### Linux
@@ -341,6 +342,99 @@ the runners and timers. Commit the generated hardware configuration and
 `thekorn-server-2`), and add `thekorn-server-2` to the `update-server` loop in
 `home/shared/programs/zsh.nix`. Later deploys:
 `nix run .#deploy-thekorn-server-2`.
+
+### thekorn-mini
+
+The homelab's iOS build host (Mac mini, M5 Pro, 24 GB RAM, 512 GB).
+`hosts/darwin/thekornMini.nix` runs GitHub Actions runners on the Mac itself
+as launchd daemons: one ephemeral slot each for `bunte-app` and
+`the-news-portal` (`hosts/linux/shared/github-runners/runners.nix`), named
+`thekorn-mini-<repo>-1`, with the labels `self-hosted`, `macOS`, `ARM64`,
+`xcode` and `thekorn-mini` (not `homelab`, which means Linux). iOS jobs use
+`runs-on: [self-hosted, macOS, xcode]`.
+
+- Each repository's runner runs as its own user (`ci-<repo>`), so one
+  repository's jobs can't read the other's PAT or caches.
+- The runner empties its `HOME` before every job. Caches live in
+  `/var/lib/ci-cache/<repo>` (`$CI_CACHE_DIR`; Gradle, CocoaPods and the pnpm
+  store are already pointed there; lanes pass `$CI_CACHE_DIR/DerivedData` to
+  `xcodebuild`). DerivedData untouched for 3 days is deleted nightly.
+- Signing happens per job in a temporary keychain (fastlane `match`); the
+  signing and App Store Connect secrets are `testflight` environment secrets
+  in each app repository, not on the Mac.
+- The Attic uploader is off here: the runners share the Nix store, and CI
+  pushes only to the `ci` cache from the workflow.
+- thekorn-server's Prometheus scrapes node_exporter on `thekorn-mini:9100`
+  (including the job metrics and `ci_runner_up`), Glance reads glance-agent on
+  `:27973`, and a launchd job pings healthchecks.io every 5 minutes.
+
+The 1Password vault `thekorn-mini` needs:
+
+| Item / field | Used by |
+| --- | --- |
+| `github-runner-pat-bunte-app/credential`, `github-runner-pat-the-news-portal/credential` | Runner registration; the same per-repository PATs as on the servers |
+| `healthchecks-thekorn-mini/ping-url` | A new healthchecks.io check (5-minute period) with Pushover |
+
+**Bootstrap**, in order:
+
+1. **macOS setup assistant**: account name `thekorn`, **FileVault off**, then
+   install all macOS updates. In System Settings: Users & Groups →
+   Automatically log in as `thekorn` (only offered with FileVault off).
+2. **Command line tools** (for `git`): `xcode-select --install`.
+3. **Lix**: `curl -sSf -L https://install.lix.systems/lix | sh -s -- install`,
+   then open a new terminal.
+4. **First switch**:
+
+   ```bash
+   git clone https://github.com/thekorn/nix-config.git ~/.config/nix
+   cd ~/.config/nix
+   sudo -H nix run nix-darwin/master#darwin-rebuild -- switch --flake .#thekorn-mini
+   ```
+
+   This sets the host name, turns on SSH (key only), sleep off and restart
+   after power failure. Later switches: `sudo darwin-rebuild switch --flake
+   ~/.config/nix#thekorn-mini`.
+5. **1Password**: create the vault `thekorn-mini` with the items above and a
+   read-only service account for it, and keep its token in your personal
+   vault. From your laptop:
+
+   ```bash
+   op service-account create thekorn-mini --vault thekorn-mini:read_items
+   # store the printed token as op://Personal/thekorn-mini service account/credential
+   op read "op://Personal/thekorn-mini service account/credential" \
+     | ssh thekorn@thekorn-mini.local 'sudo install -m 600 /dev/stdin /etc/opnix-token'
+   ssh thekorn@thekorn-mini.local 'sudo launchctl kickstart -k system/org.nixos.opnix-secrets'
+   ```
+
+   The runners register as soon as their PAT files appear.
+6. **Tailscale**: delete any old `thekorn-mini` machine in the admin console,
+   then enroll with the OAuth client secret (tagged nodes don't expire):
+
+   ```bash
+   key=$(op read "op://thekorn-server/tailscale-oauth/credential")
+   ssh -t thekorn@thekorn-mini.local "sudo tailscale up --advertise-tags=tag:server --auth-key='$key?ephemeral=false&preauthorized=true'"
+   ```
+
+7. **Xcode** (on the mini; `xcodes` asks for your Apple ID once):
+
+   ```bash
+   xcodes install 27.2 --experimental-unxip
+   sudo xcode-select -s /Applications/Xcode-27.2.0.app
+   sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch
+   sudo xcodebuild -downloadPlatform iOS
+   ```
+
+   The runners use the Xcode `xcode-select` points at; upgrading is
+   installing the next one and switching the link.
+8. **Rex**: install Rex.app and sign in (it reaches the tailnet through the
+   system `tailscaled`).
+9. **Homelab**: deploy thekorn-server (`nix run .#deploy-thekorn-server`) so
+   Prometheus, the CI dashboard, the alerts and Glance pick up the mini's
+   runners. Check with `checkGHWorker` and on Grafana.
+
+On the Mac, `sudo launchctl print system/org.nixos.github-runner-the-news-portal-1`
+shows a runner's state; logs are in `/var/log/github-runners/<name>/`, opnix's
+in `/var/log/opnix-secrets.log`.
 
 ## Global Flutter toolbox
 

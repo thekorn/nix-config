@@ -6,6 +6,7 @@
   ...
 }: let
   enabled = config.home.username != users.work;
+  cfg = config.custom.attic;
   atticConfig = "${config.xdg.configHome}/attic/config.toml";
   watchStore = pkgs.writeShellScript "attic-watch-store" ''
     while [[ ! -s "${atticConfig}" ]]; do
@@ -14,13 +15,21 @@
 
     exec ${lib.getExe pkgs.attic-client} watch-store home:home
   '';
-in
-  lib.mkIf enabled (lib.mkMerge [
+in {
+  # Off where untrusted builds share the Nix store (thekorn-mini's bare-metal
+  # CI runners): their output must not reach the trusted `home` cache.
+  options.custom.attic.watchStore = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Upload every new Nix store path to the home Attic cache.";
+  };
+
+  config = lib.mkIf enabled (lib.mkMerge [
     {
       home.packages = [pkgs.attic-client];
     }
 
-    (lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    (lib.mkIf (cfg.watchStore && pkgs.stdenv.hostPlatform.isLinux) {
       systemd.user.services.attic-watch-store = {
         Unit = {
           Description = "Upload new Nix store paths to the home Attic cache";
@@ -35,7 +44,7 @@ in
       };
     })
 
-    (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    (lib.mkIf (cfg.watchStore && pkgs.stdenv.hostPlatform.isDarwin) {
       launchd.agents.attic-watch-store = {
         enable = true;
         config = {
@@ -47,4 +56,5 @@ in
         };
       };
     })
-  ])
+  ]);
+}

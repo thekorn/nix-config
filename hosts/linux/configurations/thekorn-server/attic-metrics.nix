@@ -156,7 +156,8 @@
   };
   stat = title: x: y: unit: expr: extra: panel "stat" title 4 4 x y unit [(target expr "")] extra;
   graph = title: x: y: unit: targets: panel "timeseries" title 12 8 x y unit targets {};
-  remoteRunnerHosts = lib.filter (host: host != "thekorn-server") (lib.attrNames (import ./runner-hosts.nix));
+  # Hosts whose runner VM reaches Attic through a proxy (not thekorn-mini).
+  remoteRunnerHosts = lib.attrNames (lib.filterAttrs (host: h: host != "thekorn-server" && h.vm) (import ./runner-hosts.nix));
   varLib = ''{job="thekorn-server",mountpoint="/var/lib"}'';
 
   dashboard = {

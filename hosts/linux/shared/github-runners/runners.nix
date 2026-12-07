@@ -6,6 +6,10 @@
 # Every runner has the labels `nixos`, its host name and `homelab` (both
 # hosts). A job that `runs-on: [self-hosted, homelab]` takes whichever host is
 # free; `thekorn-server` or `thekorn-server-2` pins it to one.
+#
+# thekorn-mini is the exception: its runners run on the Mac itself (no VM),
+# for iOS jobs only. They carry `xcode` and `thekorn-mini`, not `homelab`, so
+# Linux jobs never land there (hosts/darwin/thekornMini.nix).
 {
   thekorn-server = {
     bunte-app = {
@@ -43,5 +47,12 @@
       slots = 2;
       docker = true;
     };
+  };
+
+  # One iOS slot per repository (24 GB RAM). bunte-app's stays idle until its
+  # iOS app exists.
+  thekorn-mini = {
+    bunte-app.slots = 1;
+    the-news-portal.slots = 1;
   };
 }

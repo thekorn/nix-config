@@ -10,7 +10,7 @@
   ...
 }: let
   runnerHosts = import ./runner-hosts.nix;
-  vmJobs = lib.concatStringsSep "|" (lib.mapAttrsToList (_: h: h.vmJob) runnerHosts);
+  vmJobs = lib.concatStringsSep "|" (lib.mapAttrsToList (_: h: h.vmJob) (lib.filterAttrs (_: h: h.vm) runnerHosts));
   prometheus = {
     type = "prometheus";
     uid = "prometheus";
@@ -79,7 +79,8 @@
         (timeseries 0 0 "Busy runners" "{{repo}}" "sum by (repo) (ci_runner_busy)")
         (timeseries 0 12 "Jobs per hour" "{{repo}}" "sum by (repo) (increase(ci_jobs_total[1h]))")
         (timeseries 8 0 "Average job duration (1 d)" "{{repo}}" "sum by (repo) (increase(ci_job_seconds_total[1d])) / sum by (repo) (increase(ci_jobs_total[1d]))")
-        (timeseries 8 12 "Runner services active" "{{job}} {{name}}" ''sum by (job, name) (node_systemd_unit_state{job=~"${vmJobs}",name=~"github-runner-.*",state="active"})'')
+        # systemd units in the VMs, launchd daemons on thekorn-mini.
+        (timeseries 8 12 "Runner services active" "{{job}} {{name}}" ''sum by (job, name) (node_systemd_unit_state{job=~"${vmJobs}",name=~"github-runner-.*",state="active"} or ci_runner_up)'')
         # Hosts with opening hours (custom.githubRunners.hours): 1 = open.
         ((timeseries 16 0 "Runner opening hours" "{{job}}" "ci_runners_open")
           // {

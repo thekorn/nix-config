@@ -107,6 +107,11 @@
         hostModule = ./hosts/darwin/thekornStudio.nix;
         username = users.private;
       };
+      # iOS build host of the homelab.
+      thekorn-mini = {
+        hostModule = ./hosts/darwin/thekornMini.nix;
+        username = users.private;
+      };
       M-G19X71XW4W = {
         hostModule = ./hosts/darwin/thekornWork.nix;
         username = users.work;

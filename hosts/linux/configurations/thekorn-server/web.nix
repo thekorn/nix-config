@@ -215,6 +215,12 @@ in {
                       name = "thekorn-server-2";
                       url = "http://thekorn-server-2:27973";
                     }
+                    {
+                      # glance-agent (../../../darwin/thekornMini.nix).
+                      type = "remote";
+                      name = "thekorn-mini";
+                      url = "http://thekorn-mini:27973";
+                    }
                   ];
                 }
                 {

@@ -13,9 +13,10 @@
   # Host port forwarded to the runner VM's node_exporter.
   guestNodePort = config.custom.githubRunners.metricsPort;
   runnerHosts = import ./runner-hosts.nix;
-  # The other runner hosts, scraped over MagicDNS (their default ports).
-  remoteRunnerHosts = lib.filterAttrs (host: _: host != "thekorn-server") runnerHosts;
-  vmJobs = lib.concatStringsSep "|" (lib.mapAttrsToList (_: h: h.vmJob) runnerHosts);
+  # The other runner hosts with a VM, scraped over MagicDNS (their default
+  # ports). thekorn-mini has its own scrape job below.
+  remoteRunnerHosts = lib.filterAttrs (host: h: host != "thekorn-server" && h.vm) runnerHosts;
+  vmJobs = lib.concatStringsSep "|" (lib.mapAttrsToList (_: h: h.vmJob) (lib.filterAttrs (_: h: h.vm) runnerHosts));
 
   # Opens on the last 3 hours, like the other dashboards.
   nodeExporterFull =
@@ -54,6 +55,9 @@
   # Runners on a schedule (ci_runners_open == 0) are meant to be down.
   runnerActive = ''node_systemd_unit_state{job=~"${vmJobs}",name=~"github-runner-.*",state="active"}'';
   runnerClosed = "on(job) ci_runners_open == 0";
+  # thekorn-mini's runners are launchd daemons; a launchd job there reports
+  # them as ci_runner_up, with the same `name` as the systemd units.
+  runnerDown = "(${runnerActive} == 0 unless ${runnerClosed}) or ci_runner_up == 0";
   # Only a VM that has been up in the last 30 days: a runner host that isn't
   # installed yet stays quiet.
   vmDown = ''up{job=~"${vmJobs}"} == 0 and on(job) max_over_time(up{job=~"${vmJobs}"}[30d]) == 1'';
@@ -68,8 +72,8 @@
           (rule "RunnerVmDown" "critical" "5m" vmDown "{{ $labels.job }} (GitHub runner VM) is unreachable")
           (rule "DiskFilling" "warning" "15m" "${diskUsage} > 0.85" "{{ $labels.instance }} {{ $labels.mountpoint }} is over 85 % full")
           (rule "DiskFull" "critical" "5m" "${diskUsage} > 0.90" "{{ $labels.instance }} {{ $labels.mountpoint }} is over 90 % full")
-          (rule "RunnerOffline" "warning" "10m" "${runnerActive} == 0 unless ${runnerClosed}" "{{ $labels.job }} {{ $labels.name }} has been inactive for 10 minutes")
-          (rule "RunnerOfflineLong" "critical" "30m" "${runnerActive} == 0 unless ${runnerClosed}" "{{ $labels.job }} {{ $labels.name }} has been inactive for 30 minutes")
+          (rule "RunnerOffline" "warning" "10m" runnerDown "{{ $labels.job }} {{ $labels.name }} has been inactive for 10 minutes")
+          (rule "RunnerOfflineLong" "critical" "30m" runnerDown "{{ $labels.job }} {{ $labels.name }} has been inactive for 30 minutes")
           (rule "NvmeCriticalWarning" "critical" "5m" "smartctl_device_critical_warning > 0" "{{ $labels.device }} reports a SMART critical warning")
         ];
       }
@@ -117,7 +121,8 @@ in {
           "127.0.0.1:${toString exporters.smartctl.port}"
         ])
         (scrape "github-runner-vm" ["127.0.0.1:${toString guestNodePort}"])
-        # Over MagicDNS; shows as down until the mini is on the tailnet.
+        # Over MagicDNS; shows as down until the mini is on the tailnet. Its
+        # node_exporter also carries the runners' job metrics.
         (scrape "thekorn-mini" ["thekorn-mini:9100"])
       ]
       ++ lib.concatLists (lib.mapAttrsToList (host: h: [
