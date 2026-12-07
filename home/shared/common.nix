@@ -37,6 +37,7 @@
     ./programs/herdr.nix
     ./programs/rex.nix
     ./programs/zig.nix
+    ./programs/check-gh-worker.nix
 
     ./devenvs/ctf.nix
     ./devenvs/flutter.nix
