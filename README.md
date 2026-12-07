@@ -423,10 +423,14 @@ The 1Password vault `thekorn-mini` needs:
 
    ```bash
    xcodes install 27.2 --experimental-unxip
-   sudo xcode-select -s /Applications/Xcode-27.2.0.app
+   sudo xcode-select -s /Applications/Xcode-27.2.0.app/Contents/Developer
    sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch
    sudo xcodebuild -downloadPlatform iOS
+   xcrun simctl list runtimes   # must list an iOS 27 runtime
    ```
+
+   If `xcrun` can't find `simctl`, `xcode-select -p` still points at the
+   command line tools; repeat the `xcode-select -s` line.
 
    The runners use the Xcode `xcode-select` points at; upgrading is
    installing the next one and switching the link.
