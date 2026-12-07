@@ -107,10 +107,12 @@
         hostModule = ./hosts/darwin/thekornStudio.nix;
         username = users.private;
       };
-      # iOS build host of the homelab.
+      # iOS build host of the homelab. With `targetHost`, deploy-<name>
+      # switches it from another machine.
       thekorn-mini = {
         hostModule = ./hosts/darwin/thekornMini.nix;
         username = users.private;
+        targetHost = "thekorn-mini.tail07da8f.ts.net";
       };
       M-G19X71XW4W = {
         hostModule = ./hosts/darwin/thekornWork.nix;
@@ -156,6 +158,7 @@
     mkDarwinHost = hostName: {
       hostModule,
       username,
+      ...
     }:
       darwin.lib.darwinSystem {
         pkgs = import nixpkgs {
@@ -229,7 +232,26 @@
               "$@"
           '';
         }))
-      nixosHostMeta);
+      nixosHostMeta
+      # darwin-rebuild has no --target-host, and copying store paths to the
+      # Mac would need a trusted user there. So this copies the flake source
+      # (the checkout it runs from, like the NixOS deploys) and switches on
+      # the Mac, which builds and substitutes itself.
+      // nixpkgs.lib.mapAttrs' (name: host: let
+        dir = ".cache/nix-config-deploy";
+      in
+        nixpkgs.lib.nameValuePair "deploy-${name}" (pkgs.writeShellApplication {
+          name = "deploy-${name}";
+          runtimeInputs = with pkgs; [gnutar openssh];
+          text = ''
+            target="${host.username}@${host.targetHost}"
+            # Store paths are read-only; u+w lets the next deploy replace them.
+            tar -C "${self}" --mode=u+w -cf - . |
+              ssh "$target" "rm -rf ${dir} && mkdir -p ${dir} && tar -C ${dir} -xf -"
+            exec ssh -t "$target" sudo -H /run/current-system/sw/bin/darwin-rebuild switch --flake "\$HOME/${dir}#${name}" "$@"
+          '';
+        }))
+      (nixpkgs.lib.filterAttrs (_: host: host ? targetHost) darwinHostMeta));
 
     apps = eachSupportedSystem (system:
       nixpkgs.lib.mapAttrs (name: pkg: {

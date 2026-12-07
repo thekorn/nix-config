@@ -55,6 +55,7 @@ nix run .#deploy-thekorn-server
 nix run .#deploy-thekorn-server-2
 nix run .#deploy-thekorn-vm
 nix run .#deploy-thekorn-vm-desktop
+nix run .#deploy-thekorn-mini
 ```
 
 This connects to the matching `thekorn@<hostname>`, builds on the target, and activates the matching NixOS configuration there.
@@ -393,7 +394,10 @@ The 1Password vault `thekorn-mini` needs:
 
    This sets the host name, turns on SSH (key only), sleep off and restart
    after power failure. Later switches: `sudo darwin-rebuild switch --flake
-   ~/.config/nix#thekorn-mini`.
+   ~/.config/nix#thekorn-mini` on the Mac, or from another machine on the
+   tailnet `nix run .#deploy-thekorn-mini` (copies your checkout to
+   `~/.cache/nix-config-deploy` on the Mac and switches there; it asks for
+   the sudo password). `update-server` includes the mini.
 5. **1Password**: create the vault `thekorn-mini` with the items above and a
    read-only service account for it, and keep its token in your personal
    vault. From your laptop:
