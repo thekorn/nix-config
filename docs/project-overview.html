@@ -418,8 +418,8 @@
     <div class="stats">
       <div class="stat">
         <div class="k">Hosts</div>
-        <div class="v accent">6</div>
-        <div class="sub">3 macOS &middot; 3 Linux</div>
+        <div class="v accent">7</div>
+        <div class="sub">3 macOS &middot; 4 Linux</div>
       </div>
       <div class="stat">
         <div class="k">Program modules</div>
@@ -432,9 +432,9 @@
         <div class="sub">nixpkgs, home-manager, darwin, llm-agents …</div>
       </div>
       <div class="stat">
-        <div class="k">Vendored pkgs</div>
-        <div class="v">1</div>
-        <div class="sub">container</div>
+        <div class="k">Hosts</div>
+        <div class="v">7</div>
+        <div class="sub">3 Macs, 2 servers, 2 VMs</div>
       </div>
     </div>
 
@@ -470,6 +470,10 @@
             <div class="host-item">
               <span class="host-name">thekorn-server</span>
               <span class="host-desc">Main server <span class="user">&middot; thekorn</span></span>
+            </div>
+            <div class="host-item">
+              <span class="host-name">thekorn-server-2</span>
+              <span class="host-desc">Runner server, scheduled hours <span class="user">&middot; thekorn</span></span>
             </div>
             <div class="host-item">
               <span class="host-name">thekorn-vm</span>
@@ -508,9 +512,7 @@
 │       │   ├── <span class="file">nvim.nix</span>
 │       │   ├── <span class="file">wayland.nix</span>    <span class="note">Hyprland, wofi, grim, slurp</span>
 │       │   └── <span class="file">workmux.nix</span>    <span class="note">multi-agent tmux worktree tool</span>
-│       └── <span class="dir">devel/</span>             <span class="note">ladybird, rpi builds (commented out)</span>
-├── <span class="dir">pkgs/vendored/</span>            <span class="note">container</span>
-├── <span class="dir">rpi/</span>                       <span class="note">Raspberry Pi SD image builder</span>
+│       └── <span class="dir">devel/</span>             <span class="note">ladybird</span>
 └── <span class="dir">docs/</span>                      <span class="note">architecture.md + knowledgebase</span>
 </pre></div>
     </section>
@@ -583,11 +585,6 @@
           <h3>Work vs. personal separation</h3>
           <p>User IDs (thekorn / d438477), Homebrew splits (private.nix / work.nix), and home-manager modules (private.nix vs work.nix) keep personal and work configs cleanly separated.</p>
           <div class="tags"><span class="tag">flake.nix users</span><span class="tag">homebrew splits</span></div>
-        </div>
-        <div class="pattern">
-          <h3>Vendored packages for stability</h3>
-          <p>One package is vendored in pkgs/vendored/ to work around upstream issues: Apple Container.</p>
-          <div class="tags"><span class="tag">pkgs/vendored/</span><span class="tag">overlay</span></div>
         </div>
         <div class="pattern">
           <h3>Remote deployment via flake apps</h3>

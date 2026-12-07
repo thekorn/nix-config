@@ -84,6 +84,10 @@
         targetHost = "thekorn-server.tail07da8f.ts.net";
         user = users.private;
       };
+      thekorn-server-2 = {
+        targetHost = "thekorn-server-2.tail07da8f.ts.net";
+        user = users.private;
+      };
       thekorn-vm = {
         targetHost = "thekorn-vm";
         user = users.private;
@@ -231,7 +235,7 @@
 
     # Every host's system, under the platform that builds it. On a Mac,
     # `nix flake check` builds the three Darwin hosts and evaluates the NixOS
-    # hosts; `--no-build` only evaluates all six.
+    # hosts; `--no-build` only evaluates them all.
     checks = eachSupportedSystem (system:
       nixpkgs.lib.filterAttrs (_: drv: drv.system == system) (
         nixpkgs.lib.mapAttrs (_: c: c.system) self.darwinConfigurations
