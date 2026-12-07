@@ -49,10 +49,9 @@
     };
   };
 
-  # One iOS slot per repository (24 GB RAM). bunte-app's stays idle until its
-  # iOS app exists.
+  # Two iOS jobs at a time (24 GB RAM), both for the-news-portal for now.
+  # bunte-app gets one of them back once its iOS app exists.
   thekorn-mini = {
-    bunte-app.slots = 1;
-    the-news-portal.slots = 1;
+    the-news-portal.slots = 2;
   };
 }

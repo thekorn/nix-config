@@ -348,9 +348,9 @@ the runners and timers. Commit the generated hardware configuration and
 
 The homelab's iOS build host (Mac mini, M5 Pro, 24 GB RAM, 512 GB).
 `hosts/darwin/thekornMini.nix` runs GitHub Actions runners on the Mac itself
-as launchd daemons: one ephemeral slot each for `bunte-app` and
-`the-news-portal` (`hosts/linux/shared/github-runners/runners.nix`), named
-`thekorn-mini-<repo>-1`, with the labels `self-hosted`, `macOS`, `ARM64`,
+as launchd daemons: two ephemeral slots, both for `the-news-portal` for now
+(`hosts/linux/shared/github-runners/runners.nix`; `bunte-app` gets one back
+once its iOS app exists), named `thekorn-mini-<repo>-<n>`, with the labels `self-hosted`, `macOS`, `ARM64`,
 `xcode` and `thekorn-mini` (not `homelab`, which means Linux). iOS jobs use
 `runs-on: [self-hosted, macOS, xcode]`.
 
@@ -373,7 +373,7 @@ The 1Password vault `thekorn-mini` needs:
 
 | Item / field | Used by |
 | --- | --- |
-| `github-runner-pat-bunte-app/credential`, `github-runner-pat-the-news-portal/credential` | Runner registration; the same per-repository PATs as on the servers |
+| `github-runner-pat-the-news-portal/credential` (and `github-runner-pat-bunte-app/credential` once bunte-app has a slot) | Runner registration; the same per-repository PATs as on the servers |
 | `healthchecks-thekorn-mini/ping-url` | A new healthchecks.io check (5-minute period) with Pushover |
 
 **Bootstrap**, in order:
