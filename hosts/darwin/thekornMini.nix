@@ -254,20 +254,34 @@ in {
     '')
     listeners;
 
+  # A build host, not a workstation: no editor or terminal apps in the Dock
+  # (the shared layout would pull Zed and Ghostty in).
+  system.defaults.dock.persistent-apps = lib.mkForce ["/Applications/Rex.app"];
+
+  # Only a shell to work in over SSH; the runners bring their own tools.
   home-manager.users.${username} = {pkgs, ...}: {
-    imports = [
-      ../../home/shared/common.nix
-      ../../home/shared/common.packages.server.nix
-      ../../home/shared/common.programs.server.nix
-    ];
+    imports = [../../home/shared/common.nix];
 
     programs.home-manager.enable = true;
     home.stateVersion = "25.05";
 
     # xcodes installs Xcode and simulator runtimes (README).
-    home.packages = [pkgs.xcodes];
+    home.packages = with pkgs; [fd jq xcodes];
+    # No neovim here; macOS ships vim.
+    home.sessionVariables.EDITOR = lib.mkForce "vim";
 
     custom = {
+      profile = "server";
+      zsh.enable = true;
+      git.enable = true;
+      tmux.enable = true;
+      ripgrep.enable = true;
+      fzf.enable = true;
+      eza.enable = true;
+      bat.enable = true;
+      btop.enable = true;
+      flutterDevenv.enable = false;
+      ctfDevenv.enable = false;
       rex.enable = true;
       # The runners share this Nix store; CI pushes only to the `ci` cache.
       attic.watchStore = false;
