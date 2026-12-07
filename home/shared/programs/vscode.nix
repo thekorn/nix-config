@@ -129,10 +129,5 @@ in {
         "file:///Users/thekorn/.vscode/extensions/atlassian.atlascode-3.0.10/resources/schemas/pipelines-schema.json" = "bitbucket-pipelines.yml";
       };
     };
-    #extensions = with pkgs.vscode-extensions; [
-    #  dracula-theme.theme-dracula
-    #  vscodevim.vim
-    #  yzhang.markdown-all-in-one
-    #];
   };
 }

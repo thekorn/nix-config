@@ -23,11 +23,6 @@
       ../../home/shared/profiles/darwin.nix
       ../../home/shared/work.nix
       ../../home/shared/private.nix
-
-      #./shared/programs/qmk.nix
-      #./shared/programs/steam.nix
-      # package not working, use homebrew
-      #../../home/shared/devel/rpi.darwin.nix
     ];
 
     home.packages = with pkgs; [
@@ -36,9 +31,7 @@
       prismlauncher
 
       keymapp
-      #llm-agents.gemini-cli
       llm-agents.cursor-agent
-      #whatsapp-for-mac
       uv
     ];
 
@@ -49,7 +42,6 @@
     };
 
     custom = {
-      #git.commitMessageTool = "amp";
       git.commitMessageModel = "gpt-5.6-luna";
       ghostty.fontSize = 21;
       rex.enable = true;

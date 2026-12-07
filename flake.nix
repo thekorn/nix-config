@@ -4,7 +4,6 @@
   inputs = {
     # Where we get most of our software. Giant mono repo with recipes
     # called derivations that say how to build software.
-    #nixpkgs.url = "github:nixos/nixpkgs/2175e5c";
     nixpkgs.url = "github:nixos/nixpkgs/master";
 
     # Manages configs links things into your home directory
@@ -32,7 +31,6 @@
 
     config-nvim = {
       url = "github:thekorn/config.nvim";
-      #url = "github:thekorn/config.nvim/no-lazy";
       flake = false;
     };
 
@@ -60,20 +58,11 @@
       system:
         import nixpkgs {
           inherit system;
-          overlays = [vendoredPackagesOverlay];
           config = {
             allowUnfree = true;
           };
         }
     );
-
-    vendoredPackagesOverlay = final: prev: {
-      vendored =
-        (prev.vendored or {})
-        // {
-          container = final.callPackage ./pkgs/vendored/container.nix {};
-        };
-    };
 
     llmAgentsOverlay = final: prev: {
       llm-agents = llm-agents.packages.${prev.stdenv.hostPlatform.system};
@@ -163,7 +152,6 @@
           config.allowUnfree = true;
           overlays = [
             llmAgentsOverlay
-            vendoredPackagesOverlay
           ];
         };
         modules = [
@@ -191,7 +179,6 @@
           {
             nixpkgs.overlays = [
               llmAgentsOverlay
-              vendoredPackagesOverlay
             ];
 
             # Keep Home Manager user services such as the Attic store watcher

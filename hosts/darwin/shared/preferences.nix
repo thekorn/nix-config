@@ -6,10 +6,6 @@
 }: let
   cfg = config.custom.preferences;
 in {
-  imports = [
-    ../../shared/certificates.nix
-  ];
-
   options.custom.preferences = {
     username = lib.mkOption {
       type = lib.types.str;
@@ -44,7 +40,6 @@ in {
         persistent-apps = [
           "/System/Applications/Mail.app"
           "${pkgs.zed-editor}/Applications/Zed.app" # nixpkgs version
-          #"/Applications/Zed.app" #homebrew version
           "/System/Applications/Notes.app"
           "/Applications/Safari.app"
           cfg.dockTerminal
@@ -81,7 +76,6 @@ in {
         AppleShowScrollBars = "Automatic";
         AppleShowAllExtensions = true;
         AppleTemperatureUnit = "Celsius";
-        # InitialKeyRepeat                     = 15;
         KeyRepeat = 2;
         NSAutomaticCapitalizationEnabled = false;
         NSAutomaticSpellingCorrectionEnabled = false;

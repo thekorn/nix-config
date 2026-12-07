@@ -8,7 +8,6 @@
 
   homebrew = {
     enable = true;
-    # caskArgs.no_quarantine = true;
     onActivation = {
       cleanup = "zap";
       extraFlags = [
@@ -28,7 +27,6 @@
       "codexbar"
       "tinycast"
       "ShayanAbbas1/dbdelve/dbdelve"
-      #"orchard"
       "terminal-browser"
     ];
     taps = [
@@ -36,7 +34,7 @@
     ];
     brews = [
       "kcov"
-      "container" #<-- nix version is vendored, and still broken
+      "container" #<-- nix version fails to build on darwin (see HOTFIXES.md)
       "swiftformat" #<-- nix version needs swift, which fails to build on darwin
       "mpv" #<-- same swift build failure
     ];

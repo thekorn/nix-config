@@ -10,7 +10,6 @@
   - `programs/`: Home-manager modules for user-installed programs and their configuration
   - `devenvs/`: Home-manager modules that expose on-demand development environments and shell shortcuts
     - `definitions/`: Devenv definitions containing toolbox packages and environment settings, separate from Home Manager wiring
-- **`pkgs/vendored/`**: Locally vendored Nix package definitions for packages that should stay pinned or patched independently of the main `nixpkgs` input.
 
 ## Shared Configuration Modules
 
@@ -19,7 +18,7 @@
 | `common.nix` | Base session variables and paths |
 | `common.packages.nix` | Core CLI tools and applications |
 | `common.programs.nix` | Imports all program-specific configurations |
-| `common.darwin.nix` / `common.linux.nix` | Platform-specific settings |
+| `common.darwin.nix` | Darwin-only packages |
 | `devel.nix` | Development packages and tools |
 | `work.nix` | Work-specific configurations |
 
@@ -82,7 +81,6 @@ macOS configurations use Homebrew for packages that don't work well with Nix:
 ## Development Notes
 
 - Uses `nixpkgs-unstable` channel for latest packages
-- Vendored packages are exposed as `pkgs.vendored.*` through the flake overlay; use these for pinned or locally patched package definitions.
 - Allows unfree packages globally (`allowUnfree = true`)
 - Formatter is `alejandra` for consistent Nix code style
 - Primary user is "thekorn" except on work machine ("d438477")

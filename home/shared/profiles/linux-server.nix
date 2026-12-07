@@ -1,7 +1,6 @@
 {
   imports = [
     ../common.nix
-    ../common.linux.nix
     ../common.packages.server.nix
     ../common.programs.server.nix
     ../devel.nix
