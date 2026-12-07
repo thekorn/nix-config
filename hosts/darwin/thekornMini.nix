@@ -266,9 +266,7 @@ in {
     home.stateVersion = "25.05";
 
     # xcodes installs Xcode and simulator runtimes (README).
-    home.packages = with pkgs; [devenv fd glab jq xcodes];
-    # No neovim here; macOS ships vim.
-    home.sessionVariables.EDITOR = lib.mkForce "vim";
+    home.packages = with pkgs; [devenv fd glab httpie jq xcodes];
 
     custom = {
       profile = "server";
@@ -280,6 +278,8 @@ in {
       eza.enable = true;
       bat.enable = true;
       btop.enable = true;
+      # Neovim with thekorn/config.nvim, as on the other hosts.
+      nvim.enable = true;
       flutterDevenv.enable = false;
       ctfDevenv.enable = false;
       rex.enable = true;
