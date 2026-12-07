@@ -266,7 +266,7 @@ in {
     home.stateVersion = "25.05";
 
     # xcodes installs Xcode and simulator runtimes (README).
-    home.packages = with pkgs; [fd jq xcodes];
+    home.packages = with pkgs; [devenv fd glab jq xcodes];
     # No neovim here; macOS ships vim.
     home.sessionVariables.EDITOR = lib.mkForce "vim";
 
