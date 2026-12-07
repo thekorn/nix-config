@@ -266,7 +266,7 @@ in {
     home.stateVersion = "25.05";
 
     # xcodes installs Xcode and simulator runtimes (README).
-    home.packages = with pkgs; [devenv fd glab httpie jq xcodes];
+    home.packages = with pkgs; [devenv fd glab httpie jq llm-agents.amp xcodes];
 
     custom = {
       profile = "server";
