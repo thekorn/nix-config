@@ -67,6 +67,14 @@
     (lib.getExe config.services.prometheus.exporters.node.package)
     (lib.getExe pkgs.glance-agent)
   ];
+
+  # The intermediate that issues Apple Distribution certificates. codesign in
+  # a TestFlight job needs it to build the chain to Apple's root; without it
+  # signing fails with errSecInternalComponent.
+  wwdrG3 = pkgs.fetchurl {
+    url = "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer";
+    hash = "sha256-3PIYeMd/QZjktGFPA9aW2JxmxmAI1CROG5kWGqyRYB8=";
+  };
 in {
   imports = [
     inputs.opnix.darwinModules.default
@@ -147,6 +155,11 @@ in {
     ${lib.concatMapStrings (repo: ''
       install -d -m 0700 -o ci-${repo} -g ci-${repo} ${cacheRoot}/${repo}
     '') (lib.attrNames runners)}
+    # In the System keychain, which every session searches, also the runner
+    # daemons' own sessions.
+    if ! /usr/bin/security find-certificate -a -Z /Library/Keychains/System.keychain | grep -q 06EC06599F4ED0027CC58956B4D3AC1255114F35; then
+      /usr/bin/security add-certificates -k /Library/Keychains/System.keychain ${wwdrG3}
+    fi
   '';
 
   services.github-runners = lib.listToAttrs (map (slot: let
