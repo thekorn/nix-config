@@ -61,4 +61,12 @@
   };
 
   nix.settings.experimental-features = ["nix-command" "flakes"];
+
+  # Same retention as the Darwin hosts.
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 30d";
+  };
+  nix.optimise.automatic = true;
 }
