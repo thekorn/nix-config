@@ -202,9 +202,13 @@ in {
   launchd.daemons =
     # nix-darwin starts the runners with only Nix store directories on PATH;
     # jobs also need macOS's own tools (xcrun, xcodebuild, security, ditto).
+    # SessionCreate gives each daemon its own security session: without it the
+    # keychain search list fastlane sets for a TestFlight job never reaches
+    # xcodebuild, which then finds no signing identity.
     lib.listToAttrs (map (slot:
       lib.nameValuePair "github-runner-${slot.name}" {
         path = lib.mkAfter ["/usr/bin" "/bin" "/usr/sbin" "/sbin"];
+        serviceConfig.SessionCreate = true;
       })
     slots)
     // {
