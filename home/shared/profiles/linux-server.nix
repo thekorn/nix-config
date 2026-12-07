@@ -10,7 +10,7 @@
   home.stateVersion = "25.05";
 
   custom.btop.theme = "Default";
-  custom.tmux.server.statusBarBackgroundColor = "#A3BE8C";
+  custom.tmux.statusBarBackgroundColor = "#A3BE8C";
 
   services.ssh-agent.enable = true;
   programs.ssh.settings."*".AddKeysToAgent = "yes";

@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: {
-  config = lib.mkIf (config.custom.git.enable && !config.custom.git.server) {
+  config = lib.mkIf (config.custom.git.enable && config.custom.profile == "workstation") {
     home.packages = [pkgs.hunk];
 
     xdg.configFile."hunk/config.toml".source = (pkgs.formats.toml {}).generate "hunk-config.toml" {

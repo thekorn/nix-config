@@ -339,7 +339,7 @@ nix run github:nix-community/nixos-anywhere -- \
 the runners and timers. Commit the generated hardware configuration and
 `disko.nix`, deploy thekorn-server (its Prometheus starts scraping
 `thekorn-server-2`), and add `thekorn-server-2` to the `update-server` loop in
-`home/shared/programs/zsh.darwin.nix`. Later deploys:
+`home/shared/programs/zsh.nix`. Later deploys:
 `nix run .#deploy-thekorn-server-2`.
 
 ## Global Flutter toolbox

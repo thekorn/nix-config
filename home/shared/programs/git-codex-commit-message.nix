@@ -22,7 +22,7 @@
     '';
   };
 in {
-  config = lib.mkIf (cfg.enable && !cfg.server && cfg.commitMessageTool == "codex") {
+  config = lib.mkIf (cfg.enable && config.custom.profile == "workstation" && cfg.commitMessageTool == "codex") {
     home.packages = [pkgs.codex];
     programs.git.hooks.prepare-commit-msg = "${codexPrepareCommitMessage}/bin/codex-prepare-commit-msg";
   };

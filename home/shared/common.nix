@@ -1,25 +1,23 @@
-{pkgs, ...}: {
+{lib, ...}: {
+  options.custom.profile = lib.mkOption {
+    type = lib.types.enum ["workstation" "server"];
+    default = "workstation";
+    description = "Which variant of the shell, Git and tmux setup to use: the full desktop one, or the lighter one for headless Linux hosts.";
+  };
+
   imports = [
     ./programs/1password.nix
     ./programs/bat.nix
     ./programs/eza.nix
     ./programs/fzf.nix
     ./programs/git.nix
-    ./programs/git.server.nix
-    ./programs/git.common.nix
     ./programs/git-codex-commit-message.nix
     ./programs/git-amp-commit-message.nix
     ./programs/git-cursor-commit-message.nix
     ./programs/hunk.nix
     ./programs/tmux.nix
-    ./programs/tmux.server.nix
-    ./programs/tmux.common.nix
-    ./programs/zsh.darwin.nix
-    ./programs/zsh.linux.nix
-    ./programs/zsh.common.nix
+    ./programs/zsh.nix
     ./programs/zsh-plugins.nix
-    ./programs/oh-my-posh.nix
-    ./programs/oh-my-posh.server.nix
     ./programs/ssh.nix
     ./programs/nvim.nix
     ./programs/bottom.nix
@@ -44,7 +42,7 @@
     ./devenvs/flutter.nix
   ];
 
-  home.sessionVariables = {
+  config.home.sessionVariables = {
     PAGER = "less";
     CLICOLOR = 1;
     EDITOR = "nvim";
@@ -54,7 +52,7 @@
     XDG_CONFIG_HOME = "$HOME/.config";
   };
 
-  home.sessionPath = [
+  config.home.sessionPath = [
     "$HOME/.local/bin"
   ];
 }

@@ -46,6 +46,8 @@ Each program has its own module in `home/shared/programs/` (e.g., `git.nix`, `zs
 - Custom scripts and functions
 - Dotfiles referenced from `dotfiles/` subdirectory
 
+`custom.profile` (`"workstation"` by default, `"server"` in `common.programs.server.nix`) picks the variant of the programs that differ between the two, such as Git signing keys, the tmux prefix and status bar, and the zsh prompt. Those modules hold both variants in one file, each under `lib.mkIf`.
+
 ## Machine-Specific Composition
 
 Each machine now has a single machine-specific file under `hosts/`. That file imports system modules and configures home-manager for the machine's primary user:
