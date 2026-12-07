@@ -34,9 +34,7 @@
     ];
     brews = [
       "kcov"
-      "container" #<-- nix version fails to build on darwin (see HOTFIXES.md)
-      "swiftformat" #<-- nix version needs swift, which fails to build on darwin
-      "mpv" #<-- same swift build failure
+      "container" #<-- nixpkgs lags behind Homebrew (see HOTFIXES.md)
     ];
   };
 }
