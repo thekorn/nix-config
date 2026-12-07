@@ -199,53 +199,61 @@ in {
     extraFlags = ["--collector.textfile.directory=${metricsDir}"];
   };
 
-  launchd.daemons = {
-    ci-runner-status = {
-      command = toString runnerStatus;
-      serviceConfig = {
-        RunAtLoad = true;
-        StartInterval = 60;
+  launchd.daemons =
+    # nix-darwin starts the runners with only Nix store directories on PATH;
+    # jobs also need macOS's own tools (xcrun, xcodebuild, security, ditto).
+    lib.listToAttrs (map (slot:
+      lib.nameValuePair "github-runner-${slot.name}" {
+        path = lib.mkAfter ["/usr/bin" "/bin" "/usr/sbin" "/sbin"];
+      })
+    slots)
+    // {
+      ci-runner-status = {
+        command = toString runnerStatus;
+        serviceConfig = {
+          RunAtLoad = true;
+          StartInterval = 60;
+        };
+      };
+
+      # DerivedData of builds nobody touched for 3 days.
+      ci-cache-cleanup = {
+        script = ''
+          /usr/bin/find ${cacheRoot}/*/DerivedData -mindepth 1 -maxdepth 1 -mtime +3 -exec rm -rf {} + 2>/dev/null || true
+        '';
+        serviceConfig.StartCalendarInterval = [
+          {
+            Hour = 3;
+            Minute = 30;
+          }
+        ];
+      };
+
+      # Heartbeat: healthchecks.io alerts through Pushover when it stops.
+      healthchecks-ping = {
+        script = ''
+          file=${secrets.healthchecksPingUrl}
+          [ -s "$file" ] && ${lib.getExe pkgs.curl} -fsS -m 10 --retry 3 -o /dev/null "$(cat "$file")"
+        '';
+        serviceConfig = {
+          RunAtLoad = true;
+          StartInterval = 300;
+        };
+      };
+
+      # For Glance's Server stats widget on thekorn-server. Without a config
+      # file it reads PORT from the environment.
+      glance-agent = {
+        command = lib.getExe pkgs.glance-agent;
+        environment.PORT = toString glanceAgentPort;
+        serviceConfig = {
+          KeepAlive = true;
+          RunAtLoad = true;
+          UserName = "nobody";
+          WorkingDirectory = "/var/empty";
+        };
       };
     };
-
-    # DerivedData of builds nobody touched for 3 days.
-    ci-cache-cleanup = {
-      script = ''
-        /usr/bin/find ${cacheRoot}/*/DerivedData -mindepth 1 -maxdepth 1 -mtime +3 -exec rm -rf {} + 2>/dev/null || true
-      '';
-      serviceConfig.StartCalendarInterval = [
-        {
-          Hour = 3;
-          Minute = 30;
-        }
-      ];
-    };
-
-    # Heartbeat: healthchecks.io alerts through Pushover when it stops.
-    healthchecks-ping = {
-      script = ''
-        file=${secrets.healthchecksPingUrl}
-        [ -s "$file" ] && ${lib.getExe pkgs.curl} -fsS -m 10 --retry 3 -o /dev/null "$(cat "$file")"
-      '';
-      serviceConfig = {
-        RunAtLoad = true;
-        StartInterval = 300;
-      };
-    };
-
-    # For Glance's Server stats widget on thekorn-server. Without a config
-    # file it reads PORT from the environment.
-    glance-agent = {
-      command = lib.getExe pkgs.glance-agent;
-      environment.PORT = toString glanceAgentPort;
-      serviceConfig = {
-        KeepAlive = true;
-        RunAtLoad = true;
-        UserName = "nobody";
-        WorkingDirectory = "/var/empty";
-      };
-    };
-  };
 
   system.activationScripts.postActivation.text =
     lib.concatMapStrings (bin: ''
