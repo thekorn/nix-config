@@ -218,10 +218,16 @@ in {
     # SessionCreate gives each daemon its own security session: without it the
     # keychain search list fastlane sets for a TestFlight job never reaches
     # xcodebuild, which then finds no signing identity.
+    # nix-darwin restarts a runner only after a clean exit, so one that fails
+    # at boot (no network yet) would stay down; launchd now retries it every
+    # ThrottleInterval (30 s).
     lib.listToAttrs (map (slot:
       lib.nameValuePair "github-runner-${slot.name}" {
         path = lib.mkAfter ["/usr/bin" "/bin" "/usr/sbin" "/sbin"];
-        serviceConfig.SessionCreate = true;
+        serviceConfig = {
+          SessionCreate = true;
+          KeepAlive = lib.mkForce true;
+        };
       })
     slots)
     // {
