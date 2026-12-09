@@ -51,7 +51,10 @@
     labels.severity = severity;
     annotations.summary = summary;
   };
-  diskUsage = ''1 - node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|vfat|9p"} / node_filesystem_size_bytes'';
+  # macOS mounts each iOS simulator runtime as a read-only cryptex image
+  # under this path, always about 97 % full.
+  diskFilter = ''fstype!~"tmpfs|ramfs|vfat|9p",mountpoint!~"/private/var/run/com\\.apple\\.security\\.cryptexd/.*"'';
+  diskUsage = "1 - node_filesystem_avail_bytes{${diskFilter}} / node_filesystem_size_bytes{${diskFilter}}";
   # Runners on a schedule (ci_runners_open == 0) are meant to be down.
   runnerActive = ''node_systemd_unit_state{job=~"${vmJobs}",name=~"github-runner-.*",state="active"}'';
   runnerClosed = "on(job) ci_runners_open == 0";
