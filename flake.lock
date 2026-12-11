@@ -67,11 +67,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796818278,
-        "narHash": "sha256-UDbZeGnNNjHPmTHEBTT4+g99kAHvrhlDXXa0uiOWQ3w=",
+        "lastModified": 1796864769,
+        "narHash": "sha256-XcOK2DSuA0mAGNEpVyW9cffzc0SqEN7YtWn+FU0zV3A=",
         "owner": "lnl7",
         "repo": "nix-darwin",
-        "rev": "e87288a41938a084dc87b761627fcff734fe8eb1",
+        "rev": "6aeca6d08f214472307be8f701f398307e2d0567",
         "type": "github"
       },
       "original": {
@@ -87,11 +87,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796676218,
-        "narHash": "sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=",
+        "lastModified": 1796912355,
+        "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "4c5311618475463ea759d4a6f8db95e135e665e4",
+        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
         "type": "github"
       },
       "original": {
@@ -168,11 +168,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796841396,
-        "narHash": "sha256-17uAFFMgu/98g9PpkyoJErnmt1iPapx1/Mq+Su4oCc0=",
+        "lastModified": 1796951918,
+        "narHash": "sha256-0ThEGATk7lA6i6XuNk+7shuDdQKscnc73Q73aaS7zh0=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "fbb695b6e5f4036cbd6e3c9b528967617da1e768",
+        "rev": "3c86edb22294daf3848ca9a86b0577276c52abb1",
         "type": "github"
       },
       "original": {
@@ -262,10 +262,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1796813711,
-        "narHash": "sha256-DBDazGcDgoayRnYrgcnG6Mio9xrybLmsD6MrzEMkBsM=",
+        "lastModified": 1796942446,
+        "narHash": "sha256-KsOwNKgwyN/2gPp7ucww8malXXGE/hk6cSiOkctJdao=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3101.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3133.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -340,11 +340,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796803824,
-        "narHash": "sha256-2ma9kQFy78iQeK7KXp1dqQxitNpknAkEAjlyYZWis/Y=",
+        "lastModified": 1796972447,
+        "narHash": "sha256-/4mTm2+7bIwklSAIMVdfikJSn9ip1J/zbZOzMTLs0zI=",
         "owner": "agavra",
         "repo": "tuicr",
-        "rev": "e257cd7d15f61ae5416bfb15ebcf093b73dec8b1",
+        "rev": "a8314dc7657472bdee263e10228f64559048bb11",
         "type": "github"
       },
       "original": {
