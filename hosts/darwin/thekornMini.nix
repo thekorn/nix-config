@@ -265,10 +265,17 @@ in {
       };
 
       # For Glance's Server stats widget on thekorn-server. Without a config
-      # file it reads PORT from the environment.
+      # file it reads its settings from the environment. It reports only "/":
+      # the APFS volumes all share one container, while devfs and the iOS
+      # simulator runtimes (read-only cryptex images, always about 97 % full)
+      # would show the disk as full.
       glance-agent = {
         command = lib.getExe pkgs.glance-agent;
-        environment.PORT = toString glanceAgentPort;
+        environment = {
+          PORT = toString glanceAgentPort;
+          HIDE_MOUNTPOINTS_BY_DEFAULT = "true";
+          MOUNTPOINTS = "/:Macintosh HD";
+        };
         serviceConfig = {
           KeepAlive = true;
           RunAtLoad = true;
