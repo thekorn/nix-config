@@ -33,6 +33,7 @@
       keymapp
       llm-agents.cursor-agent
       uv
+      mactop
     ];
 
     programs.agentSkills = {
