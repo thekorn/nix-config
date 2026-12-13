@@ -2,11 +2,11 @@
   "nodes": {
     "agent-skills": {
       "locked": {
-        "lastModified": 1796377751,
-        "narHash": "sha256-IHubKjBV8D7cs6Ht2b3/vKkQ30cscPGXHIByQiiMfIs=",
+        "lastModified": 1797151779,
+        "narHash": "sha256-MDaa1sl3kve+7j9A1SYp40n1wrvGzdIZ5JkVy7A0k2U=",
         "owner": "thekorn",
         "repo": "agent-skills",
-        "rev": "21a484c102d777c78344f9b34b2a6a2d422e1899",
+        "rev": "52216e4d817607d93763773429dcd3843f66dcfe",
         "type": "github"
       },
       "original": {
