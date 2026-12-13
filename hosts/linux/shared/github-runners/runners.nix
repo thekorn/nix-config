@@ -50,8 +50,13 @@
   };
 
   # Two iOS jobs at a time (24 GB RAM), both for the-news-portal for now.
-  # bunte-app gets one of them back once its iOS app exists.
+  # bunte-app gets one of them back once its iOS app exists. mini-fever's slot
+  # runs its macOS devenv test (Zig and Vulkan through MoltenVK, no Xcode).
   thekorn-mini = {
     the-news-portal.slots = 2;
+    mini-fever = {
+      slots = 1;
+      workflows = ["devenv-test.yml"];
+    };
   };
 }

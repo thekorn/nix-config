@@ -29,6 +29,7 @@
   ids = {
     bunte-app = 560;
     the-news-portal = 561;
+    mini-fever = 563;
   };
   metricsGid = 562;
 
