@@ -17,6 +17,7 @@
       android = true;
       workflows = ["android.yml"];
     };
+    mini-fever.slots = 1;
     the-news-portal = {
       slots = 2;
       android = true;

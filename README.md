@@ -187,6 +187,7 @@ Runners are listed per repository in
 | Repository | Slots | Extras |
 | --- | --- | --- |
 | `bunte-app` | 2 | `/dev/kvm` for the Android emulator |
+| `mini-fever` | 1 | Linux `devenv test` with the guest's Nix store |
 | `the-news-portal` | 2 | `/dev/kvm`, Docker |
 | `whatif` | 3 | Docker |
 
