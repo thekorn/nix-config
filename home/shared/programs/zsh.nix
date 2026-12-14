@@ -187,7 +187,9 @@ in {
               git pull
               nix flake update --commit-lock-file
               # Push the new lock only after every host evaluates and this one switched.
-              nix flake check --no-build
+              # Not `nix flake check --no-build`: Lix then refuses to copy changed
+              # sources into the store, so skills checked by path fail to evaluate.
+              nix eval --json .#checks --apply 'builtins.mapAttrs (_: builtins.mapAttrs (_: drv: drv.drvPath))' >/dev/null
               nixswitch
               git pu
             } always {
