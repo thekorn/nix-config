@@ -91,7 +91,7 @@ a read-only service account that sees only that vault. Its token goes to
 | `atticd/jwt-secret-base64` | Attic's token signing key (`openssl genrsa -traditional 4096 \| base64 -w0`) |
 | `grafana/secret-key` | Grafana's secret key |
 | `healthchecks-thekorn-server/ping-url` | The 5-minute healthchecks.io heartbeat |
-| `pushover/user-key`, `pushover/app-token` | Alertmanager's Pushover notifications |
+| `pushover/user-key`, `pushover/app-token` | Alertmanager notifications when enabled |
 | `grafana-github-token/credential` | Grafana's GitHub data source and Glance's GitHub Actions widget (fine-grained, read-only: Actions and Metadata on the app repositories) |
 | `glance-tailscale-api-key/credential` | Glance's Tailscale widget (API key; expires after 90 days at most) |
 | `glance-synology/username`, `glance-synology/password` | Glance's NAS widget (a DSM account; no `"` or `\` in the password, Glance pastes it into its YAML) |
@@ -159,9 +159,9 @@ creation fails with "requested tags [tag:server] are invalid or not permitted":
 },
 ```
 
-Prometheus alerts go through Alertmanager to Pushover. Critical alerts (Attic or runner VM
-down, disk over 90 %, a runner inactive for 30 minutes, an NVMe SMART warning)
-use priority 1; the rest use priority 0. Each runner's job hooks write per-slot
+Prometheus alerts go to Alertmanager without sending notifications while
+`notifications.enable` is false in `monitoring.nix`. Healthchecks.io Pushover
+integrations are configured separately in healthchecks.io. Each runner's job hooks write per-slot
 metrics (busy, job count, job time) to `/var/lib/ci-metrics` in the runner VM;
 workflow results come from Grafana's GitHub data source.
 
@@ -287,7 +287,7 @@ the-news-portal 1, whatif 2) are a default.
    | `tailscale-oauth/credential` | System Tailscale node `thekorn-server-2` (`tag:server`); the same OAuth client secret as thekorn-server works |
    | `rex-tailscale-auth-key/credential` | rex's node, `thekorn-server-2-rex` (one-off, untagged auth key) |
    | `github-runner-pat-<repo>/credential` | Runner registration; the same per-repository PATs as thekorn-server work |
-   | `healthchecks-thekorn-server-2/ping-url` | A new healthchecks.io check (5-minute period) with Pushover |
+   | `healthchecks-thekorn-server-2/ping-url` | A new healthchecks.io check (5-minute period) |
 
 2. Tailscale: delete any leftover `thekorn-server-2` machine (the retired
    server), or the new node becomes `thekorn-server-3`.
@@ -376,7 +376,7 @@ The 1Password vault `thekorn-mini` needs:
 | Item / field | Used by |
 | --- | --- |
 | `github-runner-pat-the-news-portal/credential`, `github-runner-pat-mini-fever/credential` (and `github-runner-pat-bunte-app/credential` once bunte-app has a slot) | Runner registration; the same per-repository PATs as on the servers |
-| `healthchecks-thekorn-mini/ping-url` | A new healthchecks.io check (5-minute period) with Pushover |
+| `healthchecks-thekorn-mini/ping-url` | A new healthchecks.io check (5-minute period) |
 
 **Bootstrap**, in order:
 

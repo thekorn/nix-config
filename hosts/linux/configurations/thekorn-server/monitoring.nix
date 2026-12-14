@@ -8,6 +8,7 @@
   pkgs,
   ...
 }: let
+  notifications.enable = false;
   secrets = config.services.onepassword-secrets.secretPaths;
   exporters = config.services.prometheus.exporters;
   # Host port forwarded to the runner VM's node_exporter.
@@ -37,8 +38,7 @@
     }
   ];
 
-  # Alertmanager runs with DynamicUser, so it reads the Pushover keys as
-  # systemd credentials.
+  # Alertmanager reads the Pushover keys as systemd credentials.
   credential = name: "/run/credentials/alertmanager.service/${name}";
   pushover = priority: {
     user_key_file = credential "pushover-user-key";
@@ -88,23 +88,26 @@
     static_configs = [{inherit targets;}];
   };
 in {
-  services.onepassword-secrets.secrets = {
-    grafanaSecretKey = {
-      reference = "op://thekorn-server/grafana/secret-key";
-      owner = "grafana";
-      group = "grafana";
-      mode = "0400";
-      services = ["grafana"];
+  services.onepassword-secrets.secrets =
+    {
+      grafanaSecretKey = {
+        reference = "op://thekorn-server/grafana/secret-key";
+        owner = "grafana";
+        group = "grafana";
+        mode = "0400";
+        services = ["grafana"];
+      };
+    }
+    // lib.optionalAttrs notifications.enable {
+      pushoverUserKey = {
+        reference = "op://thekorn-server/pushover/user-key";
+        services = ["alertmanager"];
+      };
+      pushoverAppToken = {
+        reference = "op://thekorn-server/pushover/app-token";
+        services = ["alertmanager"];
+      };
     };
-    pushoverUserKey = {
-      reference = "op://thekorn-server/pushover/user-key";
-      services = ["alertmanager"];
-    };
-    pushoverAppToken = {
-      reference = "op://thekorn-server/pushover/app-token";
-      services = ["alertmanager"];
-    };
-  };
 
   services.prometheus = {
     enable = true;
@@ -139,30 +142,38 @@ in {
       listenAddress = "127.0.0.1";
       # A single instance: no cluster gossip port.
       extraFlags = ["--cluster.listen-address="];
-      configuration = {
-        route = {
-          receiver = "pushover";
-          group_by = ["alertname" "instance"];
-          routes = [
+      configuration =
+        if notifications.enable
+        then {
+          route = {
+            receiver = "pushover";
+            group_by = ["alertname" "instance"];
+            routes = [
+              {
+                matchers = [''severity="critical"''];
+                receiver = "pushover-critical";
+              }
+            ];
+          };
+          # Critical alerts bypass quiet hours without repeating until acknowledged.
+          receivers = [
             {
-              matchers = [''severity="critical"''];
-              receiver = "pushover-critical";
+              name = "pushover";
+              pushover_configs = [(pushover "0")];
+            }
+            {
+              name = "pushover-critical";
+              pushover_configs = [(pushover ''{{ if eq .Status "firing" }}1{{ else }}0{{ end }}'')];
             }
           ];
+        }
+        else {
+          route = {
+            receiver = "none";
+            group_by = ["alertname" "instance"];
+          };
+          receivers = [{name = "none";}];
         };
-        # Alertmanager's default Pushover priority is 2 (emergency, repeats
-        # until acknowledged). Critical alerts use 1, which bypasses quiet hours.
-        receivers = [
-          {
-            name = "pushover";
-            pushover_configs = [(pushover "0")];
-          }
-          {
-            name = "pushover-critical";
-            pushover_configs = [(pushover ''{{ if eq .Status "firing" }}1{{ else }}0{{ end }}'')];
-          }
-        ];
-      };
     };
 
     exporters = {
@@ -210,7 +221,7 @@ in {
     };
   };
 
-  systemd.services.alertmanager.serviceConfig.LoadCredential = [
+  systemd.services.alertmanager.serviceConfig.LoadCredential = lib.mkIf notifications.enable [
     "pushover-user-key:${secrets.pushoverUserKey}"
     "pushover-app-token:${secrets.pushoverAppToken}"
   ];

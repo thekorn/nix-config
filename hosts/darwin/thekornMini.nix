@@ -253,7 +253,7 @@ in {
         ];
       };
 
-      # Heartbeat: healthchecks.io alerts through Pushover when it stops.
+      # Heartbeat: healthchecks.io alerts when it stops.
       healthchecks-ping = {
         script = ''
           file=${secrets.healthchecksPingUrl}
