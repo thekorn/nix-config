@@ -6,6 +6,11 @@
     # called derivations that say how to build software.
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
 
+    # Node.js 26 only, from a master commit with 26.15.1 (CVE-2026-143945);
+    # nixpkgs-unstable still has 26.15.0. Pinned by rev, so `nix flake update`
+    # keeps it. Drop it once unstable has 26.15.1 (HOTFIXES.md).
+    nixpkgs-node.url = "github:nixos/nixpkgs/bfadd2e41f9548b1dbd85da0cbbef2d58b472082";
+
     # Manages configs links things into your home directory
     home-manager.url = "github:nix-community/home-manager/master";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
@@ -66,6 +71,21 @@
 
     llmAgentsOverlay = final: prev: {
       llm-agents = llm-agents.packages.${prev.stdenv.hostPlatform.system};
+    };
+
+    nodejsOverlay = final: prev: {
+      inherit (inputs.nixpkgs-node.legacyPackages.${prev.stdenv.hostPlatform.system}) nodejs_26 nodejs-slim_26;
+    };
+
+    # Every host installs nodejs_26 (thekorn-mini's CI runners too). Fails
+    # evaluation instead of deploying a Node 26 with CVE-2026-143945.
+    nodejsGuardModule = {pkgs, ...}: {
+      assertions = [
+        {
+          assertion = nixpkgs.lib.versionAtLeast pkgs.nodejs_26.version "26.15.1";
+          message = "nodejs_26 is ${pkgs.nodejs_26.version}; 26.15.1 or later fixes CVE-2026-143945.";
+        }
+      ];
     };
 
     users = {
@@ -166,10 +186,12 @@
           config.allowUnfree = true;
           overlays = [
             llmAgentsOverlay
+            nodejsOverlay
           ];
         };
         modules = [
           darwinBaseModule
+          nodejsGuardModule
           ./hosts/shared/attic-cache.nix
           {
             networking.hostName = hostName;
@@ -188,11 +210,13 @@
         modules = [
           ./hosts/linux/shared/base.nix
           ./hosts/shared/attic-cache.nix
+          nodejsGuardModule
           {
             networking.hostName = hostName;
 
             nixpkgs.overlays = [
               llmAgentsOverlay
+              nodejsOverlay
             ];
 
             # Keep Home Manager user services such as the Attic store watcher

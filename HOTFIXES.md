@@ -11,7 +11,9 @@ These are workarounds for broken or failing builds: packages that moved to Homeb
 
 ## Overrides and patches
 
-None at the moment. Use the columns Package, Since, Where, and Reason.
+| Package | Since | Where | Reason |
+| --- | --- | --- | --- |
+| nodejs_26, nodejs-slim_26 | 2026-12-18 | `flake.nix` (`nixpkgs-node` input, `nodejsOverlay`, `nodejsGuardModule`) | Pinned to nixpkgs master bfadd2e for 26.15.1, which fixes the critical `JSON.parse` flaw CVE-2026-143945; nixpkgs-unstable has 26.15.0, which is affected. Remove the input and overlay once the locked nixpkgs has 26.15.1 or later; the guard then fails evaluation if it doesn't. |
 
 ## Disabled
 
