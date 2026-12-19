@@ -6,14 +6,14 @@ These are workarounds for broken or failing builds: packages that moved to Homeb
 
 | Package | Since | Where | Reason |
 | --- | --- | --- | --- |
-| container | – | `hosts/darwin/shared/homebrew.common.nix` | As of 2026-12-07 the nixpkgs build works (1.5.0, with the virtualization entitlements), but Homebrew has 1.7.1 and nixpkgs lacks the `container-core-clusters` plugin. The formula stays until nixpkgs catches up. |
-| 1password | – | `hosts/darwin/shared/homebrew.common.nix`, `home/shared/programs/1password.nix` | The Nix version used to be marked as broken. As of 2026-11-20, `_1password-gui` 8.12.46 builds. The cask stays until switching is decided, because 1Password expects to run from `/Applications`, so the swap would need nix-darwin's `programs._1password-gui`. |
+| container | – | `hosts/darwin/shared/homebrew.common.nix` | As of 2026-12-07 the nixpkgs build works (1.5.0, with the virtualization entitlements), but Homebrew has 1.8.0 and nixpkgs lacks the `container-core-clusters` plugin. The formula stays until nixpkgs catches up. |
+| 1password | – | `hosts/darwin/shared/homebrew.common.nix`, `home/shared/programs/1password.nix` | The Nix version used to be marked as broken. As of 2026-12-19, `_1password-gui` 8.12.48 builds (not marked broken). The cask stays until switching is decided, because 1Password expects to run from `/Applications`, so the swap would need nix-darwin's `programs._1password-gui`. |
 
 ## Overrides and patches
 
 | Package | Since | Where | Reason |
 | --- | --- | --- | --- |
-| nodejs_26, nodejs-slim_26 | 2026-12-18 | `flake.nix` (`nixpkgs-node` input, `nodejsOverlay`, `nodejsGuardModule`) | Pinned to nixpkgs master bfadd2e for 26.15.1, which fixes the critical `JSON.parse` flaw CVE-2026-143945; nixpkgs-unstable has 26.15.0, which is affected. Remove the input and overlay once the locked nixpkgs has 26.15.1 or later; the guard then fails evaluation if it doesn't. |
+| nodejs_26, nodejs-slim_26 | 2026-12-18 | `flake.nix` (`nixpkgs-node` input, `nodejsOverlay`, `nodejsGuardModule`) | Pinned to nixpkgs master bfadd2e for 26.15.1, which fixes the critical `JSON.parse` flaw CVE-2026-143945; the locked nixpkgs-unstable has 26.14.0, which is affected. Remove the input and overlay once the locked nixpkgs has 26.15.1 or later; the guard then fails evaluation if it doesn't. |
 
 ## Disabled
 

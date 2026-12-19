@@ -17,7 +17,7 @@
     global.brewfile = true;
     masApps = {};
     casks = [
-      "1password" # <- nix version is marked as broken
+      "1password" # <- nix version builds; cask kept, see HOTFIXES.md
       "android-studio"
       "docker-desktop"
       "helium-browser"
