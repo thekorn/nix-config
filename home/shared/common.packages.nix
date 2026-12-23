@@ -29,7 +29,7 @@
     nss
     nil
 
-    llm-agents.cursor-agent
+    llm-agents.grok
     llm-agents.opencode
 
     glab

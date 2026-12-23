@@ -31,7 +31,7 @@
       prismlauncher
 
       keymapp
-      llm-agents.cursor-agent
+      llm-agents.grok
       uv
       mactop
     ];

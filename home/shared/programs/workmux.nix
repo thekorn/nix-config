@@ -19,7 +19,7 @@ in {
       pkgs.llm-agents.workmux
       {
         amp = pkgs.llm-agents.amp;
-        cursor-agent = pkgs.llm-agents.cursor-agent;
+        cursor-agent = pkgs.llm-agents.grok;
       }."${cfg.defaultAgent}"
     ];
 
