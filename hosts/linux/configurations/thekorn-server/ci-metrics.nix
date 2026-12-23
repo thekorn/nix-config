@@ -38,10 +38,10 @@
   # The GitHub data source needs a workflow to list runs, so each workflow a
   # repository names in runners.nix gets its own table, once for all hosts.
   workflows = lib.unique (lib.concatLists (lib.mapAttrsToList (_: h:
-    lib.concatLists (lib.mapAttrsToList (repo: cfg:
-      map (workflow: {inherit repo workflow;}) (cfg.workflows or []))
-    h.repos))
-  runnerHosts));
+      lib.concatLists (lib.mapAttrsToList (repo: cfg:
+          map (workflow: {inherit repo workflow;}) (cfg.workflows or []))
+        h.repos))
+    runnerHosts));
   workflowRuns = y: {
     repo,
     workflow,
@@ -114,18 +114,18 @@
       {
         name = "ci";
         rules = lib.concatLists (lib.mapAttrsToList (host: h:
-          lib.mapAttrsToList (repo: cfg: {
-            alert = "CiSlotsBusy";
-            expr = ''sum(ci_runner_busy{job="${h.vmJob}",repo="${repo}"}) >= ${toString cfg.slots}'';
-            for = "30m";
-            labels = {
-              severity = "warning";
-              inherit host repo;
-            };
-            annotations.summary = "All ${toString cfg.slots} ${repo} runners on ${host} busy for 30 minutes";
-          })
-          h.repos)
-        runnerHosts);
+            lib.mapAttrsToList (repo: cfg: {
+              alert = "CiSlotsBusy";
+              expr = ''sum(ci_runner_busy{job="${h.vmJob}",repo="${repo}"}) >= ${toString cfg.slots}'';
+              for = "30m";
+              labels = {
+                severity = "warning";
+                inherit host repo;
+              };
+              annotations.summary = "All ${toString cfg.slots} ${repo} runners on ${host} busy for 30 minutes";
+            })
+            h.repos)
+          runnerHosts);
       }
     ];
   });
