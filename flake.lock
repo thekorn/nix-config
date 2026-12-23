@@ -281,7 +281,7 @@
         "lastModified": 1798038454,
         "narHash": "sha256-hEygxvZ9u7P/c9OxvDcStwtJQSzZAmdjkRikMrumCDs=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3747.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3749.tar.gz"
       },
       "original": {
         "type": "tarball",
