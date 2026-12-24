@@ -16,6 +16,7 @@
     ffmpeg
     lcov
     wget
+    git-lfs
 
     unar
     ktlint
