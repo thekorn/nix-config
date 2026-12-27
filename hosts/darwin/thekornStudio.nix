@@ -34,6 +34,7 @@
       llm-agents.grok
       uv
       mactop
+      macmon
     ];
 
     programs.agentSkills = {
