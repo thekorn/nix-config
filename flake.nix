@@ -77,6 +77,42 @@
       inherit (inputs.nixpkgs-node.legacyPackages.${prev.stdenv.hostPlatform.system}) nodejs_26 nodejs-slim_26;
     };
 
+    # devenv builds its pinned Nix 2.35 fork from nixComponents_git, which
+    # nixpkgs now links against libgit2 2.0; the fork only compiles against
+    # the libgit2 1.x API, so hand it the default libgit2 again.
+    devenvOverlay = final: prev: {
+      devenv = prev.devenv.override {
+        nixVersions =
+          prev.nixVersions
+          // {
+            nixComponents_git = prev.nixVersions.nixComponents_git.overrideScope (_: _: {
+              inherit (final) libgit2;
+            });
+          };
+      };
+    };
+
+    # On Darwin, clang writes the Apple SDK's SDKSettings.json into .d files,
+    # which ccache's base, direct, and hardlink tests compare literally.
+    ccacheOverlay = final: prev: {
+      ccache = prev.ccache.overrideAttrs {
+        doCheck = !prev.stdenv.hostPlatform.isDarwin;
+      };
+    };
+
+    # clang 23 rejects zig 0.16's generated bootstrap C on Darwin, where
+    # uintptr_t and uint64_t are distinct types. devenv needs zig_0_16 for
+    # libghostty-vt.
+    zigOverlay = final: prev: {
+      zig_0_16 = prev.zig_0_16.overrideAttrs (old: {
+        env =
+          (old.env or {})
+          // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
+            NIX_CFLAGS_COMPILE = "-Wno-error=incompatible-pointer-types";
+          };
+      });
+    };
+
     # Every host installs nodejs_26 (thekorn-mini's CI runners too). Fails
     # evaluation instead of deploying a Node 26 with CVE-2026-143945.
     nodejsGuardModule = {pkgs, ...}: {
@@ -187,6 +223,9 @@
           overlays = [
             llmAgentsOverlay
             nodejsOverlay
+            devenvOverlay
+            ccacheOverlay
+            zigOverlay
           ];
         };
         modules = [
@@ -217,6 +256,9 @@
             nixpkgs.overlays = [
               llmAgentsOverlay
               nodejsOverlay
+              devenvOverlay
+              ccacheOverlay
+              zigOverlay
             ];
 
             # Keep Home Manager user services such as the Attic store watcher

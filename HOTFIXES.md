@@ -14,6 +14,8 @@ These are workarounds for broken or failing builds: packages that moved to Homeb
 | Package | Since | Where | Reason |
 | --- | --- | --- | --- |
 | nodejs_26, nodejs-slim_26 | 2026-12-18 | `flake.nix` (`nixpkgs-node` input, `nodejsOverlay`, `nodejsGuardModule`) | Pinned to nixpkgs master bfadd2e for 26.15.1, which fixes the critical `JSON.parse` flaw CVE-2026-143945; the locked nixpkgs-unstable has 26.14.0, which is affected. Remove the input and overlay once the locked nixpkgs has 26.15.1 or later; the guard then fails evaluation if it doesn't. |
+| devenv | 2026-12-27 | `flake.nix` (`devenvOverlay`) | nixpkgs builds `nixComponents_git` against libgit2 2.0.0, but devenv 2.4.0 reuses that scope for its Nix 2.35 fork, whose `libnixfetchers` only compiles against libgit2 1.x (`GIT_STATUS_OPT_EXCLUDE_SUBMODULES`, `git_status_foreach_ext` are gone). The overlay gives devenv's Nix the default libgit2 (1.9.7). Remove it once nixpkgs' devenv builds without it. |
+| ccache | 2026-12-27 | `flake.nix` (`ccacheOverlay`) | Tests skipped on Darwin: ccache 4.14.4's base, direct, and hardlink suites fail because clang adds the Apple SDK's `SDKSettings.json` to `.d` files. Remove it once `ccache` builds on aarch64-darwin with tests on. |
 
 ## Disabled
 
