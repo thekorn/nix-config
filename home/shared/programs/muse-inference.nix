@@ -28,6 +28,14 @@
     };
     # Only AutoTokenizer is used, which nixpkgs' newer transformers keeps.
     pythonRelaxDeps = ["transformers"];
+    # The server runs in a child `python -m muse_inference.launch`, which
+    # doesn't see the deps the wrapper script adds itself, so export them.
+    makeWrapperArgs = [
+      "--prefix"
+      "PYTHONPATH"
+      ":"
+      "${placeholder "out"}/${python.sitePackages}:${python3Packages.makePythonPath dependencies}"
+    ];
     dependencies = with python3Packages; [
       fastapi
       uvicorn
