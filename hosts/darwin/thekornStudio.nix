@@ -46,6 +46,7 @@
       git.commitMessageModel = "gpt-5.6-luna";
       ghostty.fontSize = 21;
       rex.enable = true;
+      museInference.enable = true;
     };
   };
 }
