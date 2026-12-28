@@ -357,11 +357,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798441532,
-        "narHash": "sha256-TCcZvMjTKiy64jXYn1kRuIHgeupuIiWCuZyUQMjvyOw=",
+        "lastModified": 1798455642,
+        "narHash": "sha256-XdD0ELWZWLQmQmC4aUwKQYVJht9+5u75Ky7jIwG5g1Q=",
         "owner": "agavra",
         "repo": "tuicr",
-        "rev": "48a2df5f093528a9f351756cbc9cf0fc96785d84",
+        "rev": "76185a720e082b4e5ff1055fa51071c9310c8c99",
         "type": "github"
       },
       "original": {
