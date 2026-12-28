@@ -19,7 +19,7 @@
       "devenvs/ctf/devenv.yaml".text = ''
         inputs:
           nixpkgs:
-            url: github:NixOS/nixpkgs/${inputs.nixpkgs.rev}
+            url: path:${inputs.nixpkgs}
         allowUnfree: true
         prompt_prefix: false
       '';
