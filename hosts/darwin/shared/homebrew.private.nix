@@ -5,6 +5,7 @@
       "pocket-casts"
       "chatgpt"
       "amp-app"
+      "pi-roam"
     ];
   };
 }
