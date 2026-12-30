@@ -5,6 +5,7 @@
     llm-agents.claude-code
     llm-agents.claude-desktop
     llm-agents.pi
+    llm-agents.antigravity-cli
     uv
   ];
   programs.discord.enable = true;
