@@ -18,7 +18,7 @@
     bun.enable = true;
     androidStudio.enable = true;
     btop.enable = true;
-    ghostty.enable = true;
+    ghostty.enable = false;
     mpv.enable = true;
     codebook.enable = true;
     workmux.enable = false;
