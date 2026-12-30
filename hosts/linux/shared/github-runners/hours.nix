@@ -19,8 +19,8 @@
   cfg = config.custom.githubRunners;
   runners = (import ./runners.nix).${config.networking.hostName};
   runnerUnits = lib.concatLists (lib.mapAttrsToList (repo: r:
-    map (i: "github-runner-${repo}-${toString i}.service") (lib.range 1 r.slots))
-  runners);
+      map (i: "github-runner-${repo}-${toString i}.service") (lib.range 1 r.slots))
+    runners);
   closedFlag = "/run/github-runners-closed";
   metricsFile = "/var/lib/ci-metrics/hours.prom";
   days = ["Mon" "Tue" "Wed" "Thu" "Fri" "Sat" "Sun"];

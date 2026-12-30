@@ -87,15 +87,16 @@ in {
 
     # One fine-grained PAT per repository ("Administration: read & write" on
     # that repository only). QEMU reads the shared files as the microvm user.
-    services.onepassword-secrets.secrets = lib.mapAttrs' (repo: _:
-      lib.nameValuePair (patSecret repo) {
-        reference = "op://${host}/github-runner-pat-${repo}/credential";
-        path = "${secretsDir}/${repo}.token";
-        owner = "microvm";
-        group = "kvm";
-        mode = "0400";
-      })
-    runners;
+    services.onepassword-secrets.secrets =
+      lib.mapAttrs' (repo: _:
+        lib.nameValuePair (patSecret repo) {
+          reference = "op://${host}/github-runner-pat-${repo}/credential";
+          path = "${secretsDir}/${repo}.token";
+          owner = "microvm";
+          group = "kvm";
+          mode = "0400";
+        })
+      runners;
     systemd.tmpfiles.rules = ["d ${secretsDir} 0750 microvm kvm -"];
     systemd.services."microvm@github-runner" = {
       after = ["opnix-secrets.service"];
@@ -155,12 +156,13 @@ in {
       };
 
       users.groups = lib.mapAttrs' (repo: _: lib.nameValuePair "ci-${repo}" {}) runners;
-      users.users = lib.mapAttrs' (repo: _:
-        lib.nameValuePair "ci-${repo}" {
-          isSystemUser = true;
-          group = "ci-${repo}";
-        })
-      runners;
+      users.users =
+        lib.mapAttrs' (repo: _:
+          lib.nameValuePair "ci-${repo}" {
+            isSystemUser = true;
+            group = "ci-${repo}";
+          })
+        runners;
 
       # Each slot works on the cache disk, not on the /run RAM disk; the runner
       # module empties the directory as root before every job. Every level needs
@@ -168,12 +170,12 @@ in {
       # repo-owned directory (unsafe path transition), and the runner unit fails
       # to start without its work directory.
       systemd.tmpfiles.rules = lib.concatLists (lib.mapAttrsToList (repo: _:
-        [
-          "d ${cacheDir}/${repo} 0700 ci-${repo} ci-${repo} -"
-          "d ${cacheDir}/${repo}/work 0700 ci-${repo} ci-${repo} -"
-        ]
-        ++ map (slot: "d ${cacheDir}/${repo}/work/${slot} 0700 ci-${repo} ci-${repo} -") (slotsOf repo))
-      runners);
+          [
+            "d ${cacheDir}/${repo} 0700 ci-${repo} ci-${repo} -"
+            "d ${cacheDir}/${repo}/work 0700 ci-${repo} ci-${repo} -"
+          ]
+          ++ map (slot: "d ${cacheDir}/${repo}/work/${slot} 0700 ci-${repo} ci-${repo} -") (slotsOf repo))
+        runners);
 
       services.github-runners = lib.listToAttrs (lib.concatMap (repo: let
         repoCfg = runners.${repo};

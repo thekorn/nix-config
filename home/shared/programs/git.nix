@@ -125,7 +125,9 @@ in {
           };
           credential = {
             "https://ampcode.com/" = {
-              helper = "!amp git-credential-helper";
+              # The empty entry clears inherited helpers such as osxkeychain,
+              # which would otherwise serve a cached, expired Amp token.
+              helper = ["" "!amp git-credential-helper"];
             };
           };
           alias = {

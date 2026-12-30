@@ -4,7 +4,8 @@
       "transmission"
       "pocket-casts"
       "chatgpt"
-      "amp-app"
+      "amp-app" #<-- nix version is linux only
+      "pi-roam"
     ];
   };
 }

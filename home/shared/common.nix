@@ -36,6 +36,7 @@
     ./programs/workmux.nix
     ./programs/herdr.nix
     ./programs/rex.nix
+    ./programs/muse-inference.nix
     ./programs/zig.nix
     ./programs/check-gh-worker.nix
 

@@ -12,11 +12,11 @@
   runners = (import ./runners.nix).${config.networking.hostName};
   metricsDir = "/var/lib/ci-metrics";
   slots = lib.concatLists (lib.mapAttrsToList (repo: cfg:
-    map (i: {
-      inherit repo;
-      name = "${repo}-${toString i}";
-    }) (lib.range 1 cfg.slots))
-  runners);
+      map (i: {
+        inherit repo;
+        name = "${repo}-${toString i}";
+      }) (lib.range 1 cfg.slots))
+    runners);
 
   mkHook = import ../../../shared/ci-job-hook.nix {inherit lib pkgs metricsDir;};
 in {
@@ -25,16 +25,16 @@ in {
     systemd.tmpfiles.rules = ["d ${metricsDir} 0775 root ci-metrics -"];
     services.prometheus.exporters.node.extraFlags = ["--collector.textfile.directory=${metricsDir}"];
     systemd.services = lib.listToAttrs (map (slot:
-      lib.nameValuePair "github-runner-${slot.name}" {
-        environment = {
-          ACTIONS_RUNNER_HOOK_JOB_STARTED = "${mkHook slot "started"}";
-          ACTIONS_RUNNER_HOOK_JOB_COMPLETED = "${mkHook slot "completed"}";
-        };
-        serviceConfig = {
-          SupplementaryGroups = ["ci-metrics"];
-          ReadWritePaths = [metricsDir];
-        };
-      })
-    slots);
+        lib.nameValuePair "github-runner-${slot.name}" {
+          environment = {
+            ACTIONS_RUNNER_HOOK_JOB_STARTED = "${mkHook slot "started"}";
+            ACTIONS_RUNNER_HOOK_JOB_COMPLETED = "${mkHook slot "completed"}";
+          };
+          serviceConfig = {
+            SupplementaryGroups = ["ci-metrics"];
+            ReadWritePaths = [metricsDir];
+          };
+        })
+      slots);
   };
 }

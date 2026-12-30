@@ -40,11 +40,11 @@
     (lib.splitString "-" repo);
 
   slots = lib.concatLists (lib.mapAttrsToList (repo: cfg:
-    map (i: {
-      inherit repo;
-      name = "${repo}-${toString i}";
-    }) (lib.range 1 cfg.slots))
-  runners);
+      map (i: {
+        inherit repo;
+        name = "${repo}-${toString i}";
+      }) (lib.range 1 cfg.slots))
+    runners);
   mkHook = import ../shared/ci-job-hook.nix {inherit lib pkgs metricsDir;};
 
   # node_exporter has no launchd collector, so this reports whether each
@@ -127,17 +127,18 @@ in {
   users = {
     knownUsers = map (repo: "ci-${repo}") (lib.attrNames runners);
     knownGroups = ["ci-metrics"] ++ map (repo: "ci-${repo}") (lib.attrNames runners);
-    users = lib.mapAttrs' (repo: _:
-      lib.nameValuePair "ci-${repo}" {
-        uid = ids.${repo};
-        gid = ids.${repo};
-        home = "${cacheRoot}/${repo}";
-        createHome = false;
-        isHidden = true;
-        shell = "/bin/bash";
-        description = "GitHub runner for ${repo}";
-      })
-    runners;
+    users =
+      lib.mapAttrs' (repo: _:
+        lib.nameValuePair "ci-${repo}" {
+          uid = ids.${repo};
+          gid = ids.${repo};
+          home = "${cacheRoot}/${repo}";
+          createHome = false;
+          isHidden = true;
+          shell = "/bin/bash";
+          description = "GitHub runner for ${repo}";
+        })
+      runners;
     groups =
       {
         ci-metrics = {
@@ -164,49 +165,49 @@ in {
   '';
 
   services.github-runners = lib.listToAttrs (map (slot: let
-    cache = "${cacheRoot}/${slot.repo}";
-  in
-    lib.nameValuePair slot.name {
-      enable = true;
-      name = "${host}-${slot.name}";
-      url = "https://github.com/thekorn/${slot.repo}";
-      tokenFile = secrets.${patSecret slot.repo};
-      # A fresh registration and an empty work directory and HOME for every
-      # job; take over the registration a restart left behind.
-      ephemeral = true;
-      replace = true;
-      user = "ci-${slot.repo}";
-      group = "ci-${slot.repo}";
-      # Plus the default self-hosted, macOS, ARM64. No `homelab`: that
-      # label means a Linux runner.
-      extraLabels = ["xcode" host];
-      extraPackages = with pkgs; [
-        attic-client
-        cocoapods
-        fastlane
-        gh
-        jq
-        nodejs_26
-        pnpm
-        xcbeautify
-        zulu17
-      ];
-      # The ephemeral runner empties HOME (its state directory) before every
-      # job, so the caches live outside it and survive. The lanes pass
-      # $CI_CACHE_DIR/DerivedData and $CI_CACHE_DIR/SourcePackages to
-      # xcodebuild. Xcode is the one `xcode-select` points at.
-      extraEnvironment = {
-        CI_CACHE_DIR = cache;
-        GRADLE_USER_HOME = "${cache}/gradle";
-        CP_HOME_DIR = "${cache}/cocoapods";
-        npm_config_store_dir = "${cache}/pnpm-store";
-        LANG = "en_US.UTF-8";
-        LC_ALL = "en_US.UTF-8";
-        ACTIONS_RUNNER_HOOK_JOB_STARTED = "${mkHook slot "started"}";
-        ACTIONS_RUNNER_HOOK_JOB_COMPLETED = "${mkHook slot "completed"}";
-      };
-    })
-  slots);
+      cache = "${cacheRoot}/${slot.repo}";
+    in
+      lib.nameValuePair slot.name {
+        enable = true;
+        name = "${host}-${slot.name}";
+        url = "https://github.com/thekorn/${slot.repo}";
+        tokenFile = secrets.${patSecret slot.repo};
+        # A fresh registration and an empty work directory and HOME for every
+        # job; take over the registration a restart left behind.
+        ephemeral = true;
+        replace = true;
+        user = "ci-${slot.repo}";
+        group = "ci-${slot.repo}";
+        # Plus the default self-hosted, macOS, ARM64. No `homelab`: that
+        # label means a Linux runner.
+        extraLabels = ["xcode" host];
+        extraPackages = with pkgs; [
+          attic-client
+          cocoapods
+          fastlane
+          gh
+          jq
+          nodejs_26
+          pnpm
+          xcbeautify
+          zulu17
+        ];
+        # The ephemeral runner empties HOME (its state directory) before every
+        # job, so the caches live outside it and survive. The lanes pass
+        # $CI_CACHE_DIR/DerivedData and $CI_CACHE_DIR/SourcePackages to
+        # xcodebuild. Xcode is the one `xcode-select` points at.
+        extraEnvironment = {
+          CI_CACHE_DIR = cache;
+          GRADLE_USER_HOME = "${cache}/gradle";
+          CP_HOME_DIR = "${cache}/cocoapods";
+          npm_config_store_dir = "${cache}/pnpm-store";
+          LANG = "en_US.UTF-8";
+          LC_ALL = "en_US.UTF-8";
+          ACTIONS_RUNNER_HOOK_JOB_STARTED = "${mkHook slot "started"}";
+          ACTIONS_RUNNER_HOOK_JOB_COMPLETED = "${mkHook slot "completed"}";
+        };
+      })
+    slots);
 
   services.prometheus.exporters.node = {
     enable = true;
@@ -223,14 +224,14 @@ in {
     # at boot (no network yet) would stay down; launchd now retries it every
     # ThrottleInterval (30 s).
     lib.listToAttrs (map (slot:
-      lib.nameValuePair "github-runner-${slot.name}" {
-        path = lib.mkAfter ["/usr/bin" "/bin" "/usr/sbin" "/sbin"];
-        serviceConfig = {
-          SessionCreate = true;
-          KeepAlive = lib.mkForce true;
-        };
-      })
-    slots)
+        lib.nameValuePair "github-runner-${slot.name}" {
+          path = lib.mkAfter ["/usr/bin" "/bin" "/usr/sbin" "/sbin"];
+          serviceConfig = {
+            SessionCreate = true;
+            KeepAlive = lib.mkForce true;
+          };
+        })
+      slots)
     // {
       ci-runner-status = {
         command = toString runnerStatus;
