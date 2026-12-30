@@ -168,11 +168,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1798603979,
-        "narHash": "sha256-uYNxu3HWOX0GzMJNvDzgvmCrnIJzj2/y29p1T5or6q0=",
+        "lastModified": 1798661443,
+        "narHash": "sha256-78uhcPvys15JQiv6IHcZG62nrXakQYLHvrffBEs9LV4=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "d4e4fd67b8c300be9b78c478fc98297132bc0f2f",
+        "rev": "b59b2c202e20c5a00e6f9a742882567349491fec",
         "type": "github"
       },
       "original": {
@@ -278,10 +278,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1798599763,
-        "narHash": "sha256-0EdvJAtsOJLRe4q8dv0FyDi6bSBDFIIuVRXektCGoBM=",
+        "lastModified": 1798652074,
+        "narHash": "sha256-YYaIMjtpLyVpjEzhhMTtRWTbn12VhrQSmrNFcUfAhL8=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3941.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3945.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -357,11 +357,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798646564,
-        "narHash": "sha256-W0lmMR5Hf4141SAhb2at/bC4cjJKy9OZkn/Z4I/BPQI=",
+        "lastModified": 1798651464,
+        "narHash": "sha256-8s1mblZ2EzciYqydsCat5/vtgrMNo7CLFvv4tDGTUbI=",
         "owner": "agavra",
         "repo": "tuicr",
-        "rev": "483ced76d5cee7b485ca5381f50705d084b1f4ef",
+        "rev": "ec2ad1404f2f30a1d6914b50afeca6a885df4203",
         "type": "github"
       },
       "original": {
