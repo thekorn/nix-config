@@ -278,10 +278,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1798680546,
-        "narHash": "sha256-IA92bc3FfNMIA5kWvNBXd8QXCRXKjBwr5LCXjf2ZYpU=",
+        "lastModified": 1798726273,
+        "narHash": "sha256-IsmKJNv0LTX5IPxtuIFhENFYucJZqJ+tRPIgGRVdk80=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3955.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3956.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -357,11 +357,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798715087,
-        "narHash": "sha256-W+UqkWKdhc8w6iYopCVQtt/d85CPVL+oBsSwlkNx4WE=",
+        "lastModified": 1798726297,
+        "narHash": "sha256-e30tnsXVC3ovIBh3ddCA0hymOHQiHYyiMiW2kkJQMNc=",
         "owner": "agavra",
         "repo": "tuicr",
-        "rev": "63857b88117d5b88ed193391a7d6d9ef7a03bb6d",
+        "rev": "4ec962fa971d140c725ffdb60da624ba1d3783f6",
         "type": "github"
       },
       "original": {
