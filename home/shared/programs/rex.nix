@@ -35,6 +35,13 @@ in {
       require("sessionizer").setup(${lib.generators.toLua {} sessionizer})
       rex.bind("cmd+o", "sessionizer")
       rex.bind("shift+cmd+o", "sessionizer", { dir = "~/.config/nix" })
+
+      -- Optional, unmanaged settings that live outside the read-only Nix store.
+      local custom = io.open("${config.xdg.configHome}/rex/custom.lua", "r")
+      if custom then
+        custom:close()
+        require("custom")
+      end
     '';
   };
 
